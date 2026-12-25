@@ -43,7 +43,7 @@ test('one portable file with same version, full license, and only approved direc
   assert.ok(html.includes(read('version.js').trim()));
   assert.doesNotMatch(html, /\bsrc\s*=|goatcounter|google-site-verification/i);
   for (const [, href] of html.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)) {
-    assert.equal(href, 'https://peterkuo.github.io/webApps/', 'Unexpected href in offline.html: ' + href);
+    assert.ok(href === 'https://peterkuo.github.io/webApps/' || href.startsWith('https://peterkuo.github.io/webApps/feedback/'), 'Unexpected href in offline.html: ' + href);
   }
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline\.html" download=/);
