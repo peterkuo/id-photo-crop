@@ -1,0 +1,3514 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2eb">
+  <meta name="apple-mobile-web-app-title" content="ID Photo Crop">
+  <meta name="application-name" content="ID Photo Crop">
+  <meta name="description" content="Crop passport, visa, and ID photos to exact millimeter sizes with head-ratio guides, light adjustment, solid background replacement, and 300 DPI 4×6 print sheets. 100% offline, zero uploads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ID Photo Crop">
+  <meta property="og:description" content="Exact ID photo cropping with head guides and 300 DPI 4×6 print sheet export. 100% local in your browser — photos never leave your device.">
+  <meta property="og:url" content="https://peterkuo.github.io/id-photo-crop/">
+  <title>ID Photo Crop</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f2eb;
+  --surface: #fffef9;
+  --surface-alt: #eceae0;
+  --ink: #233029;
+  --ink-soft: #546159;
+  --accent: #245e4b;
+  --accent-hover: #1b4a3a;
+  --accent-soft: #e2eee8;
+  --line: #d8d7cb;
+  --warn: #8a5610;
+  --warn-bg: #fbf2e1;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --top-gap: 20px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(16px, 2.5svh, 28px); }
+}
+
+@media (max-width: 899px) {
+  :root { --top-gap: clamp(32px, 5svh, 52px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right, 0px))
+           max(18px, env(safe-area-inset-bottom, 0px))
+           max(14px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.workspace {
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.app-title {
+  font-size: clamp(1.1rem, 2.1vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.release {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.release small { font-size: inherit; font-variant-numeric: tabular-nums; }
+.beta-tag::before { content: " · "; }
+.beta-tag { font-weight: 600; color: var(--accent); }
+.byline::before { content: " "; }
+.byline { color: var(--ink-soft); }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.privacy-chip {
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (min-width: 680px) {
+  .privacy-chip { display: inline-flex !important; }
+}
+
+button, select, input[type="range"] {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  white-space: nowrap;
+  background: var(--surface);
+  border-color: var(--line);
+  padding: 0 10px;
+  font-size: 0.92rem;
+}
+
+#help {
+  background: var(--surface);
+  border-color: var(--line);
+  font-weight: 700;
+  font-size: 1rem;
+  width: var(--tap-min);
+  padding: 0;
+}
+
+button:hover:not(:disabled), #offline:hover { filter: brightness(0.96); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Main layout */
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  gap: 18px;
+  align-items: start;
+}
+
+/* Stage column */
+.stage-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stage-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-switch {
+  display: inline-flex;
+  background: var(--surface-alt);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  gap: 3px;
+}
+
+.view-switch button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.view-switch button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(24, 34, 28, 0.12);
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toggle-chip input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.spec-summary {
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.canvas-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: clamp(320px, 56vh, 500px);
+  padding: 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(45deg, #eae8df 25%, transparent 25%),
+    linear-gradient(-45deg, #eae8df 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eae8df 75%),
+    linear-gradient(-45deg, transparent 75%, #eae8df 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  background-color: #f0eee5;
+  overflow: hidden;
+}
+
+.canvas-frame canvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  display: block;
+  border-radius: 4px;
+  box-shadow: 0 12px 30px rgba(24, 34, 28, 0.16);
+  background: #fff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#cropCanvas { cursor: grab; }
+#cropCanvas.dragging { cursor: grabbing; }
+#cropCanvas.sampling { cursor: crosshair; }
+
+.sample-badge, .eyedropper-hint {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: rgba(35, 48, 41, 0.72);
+  color: #fffef9;
+  pointer-events: none;
+}
+
+.eyedropper-hint {
+  bottom: auto;
+  top: 10px;
+  background: var(--accent);
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(36, 94, 75, 0.16);
+  border: 3px dashed var(--accent);
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zoom-group {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.zoom-group input[type="range"] {
+  flex: 1;
+  min-width: 80px;
+  accent-color: var(--accent);
+  height: 32px;
+}
+
+.icon-btn {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  background: var(--surface-alt);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.tool-btn {
+  min-height: 38px;
+  padding: 0 11px;
+  background: var(--surface-alt);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tool-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.num { font-variant-numeric: tabular-nums; }
+#zoomReadout { min-width: 3.1rem; text-align: end; font-size: 0.84rem; color: var(--ink-soft); }
+
+.mobile-cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mobile-cta-row .btn { min-height: 46px; }
+
+.stage-note {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  min-height: 1.2em;
+}
+
+/* Panel column */
+.panel-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mobile-tabs { display: none; }
+
+.panel-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.dpi-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+}
+
+.upload-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+  text-align: center;
+}
+
+.btn.full { width: 100%; }
+.btn.primary { background: var(--accent); color: #fffef9; }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); filter: none; }
+.btn.primary-soft { flex: 1; background: var(--accent); color: #fffef9; }
+.btn.secondary { background: var(--surface-alt); color: var(--ink); border-color: var(--line); }
+.btn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--line); padding: 0 12px; }
+
+.link-btn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.link-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fffef9;
+}
+
+.field-label {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.full-select {
+  width: 100%;
+  background: var(--surface);
+  border-color: var(--line);
+  padding: 0 10px;
+  font-size: 0.92rem;
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.spec-pill {
+  min-height: 44px;
+  padding: 5px 6px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.spec-pill strong { font-size: 0.78rem; font-weight: 700; }
+.spec-pill small { font-size: 0.7rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.spec-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.spec-pill.active small { color: var(--accent); }
+
+.spec-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: 0.78rem;
+}
+
+.spec-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.spec-detail-row span { color: var(--ink-soft); font-size: 0.74rem; }
+.spec-detail-row strong { font-size: 0.82rem; }
+
+/* Background swatches */
+.swatch-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.swatch {
+  min-height: 58px;
+  padding: 6px 4px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.swatch.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(35, 48, 41, 0.2);
+}
+
+.dot-original {
+  background: conic-gradient(#d8d7cb 0 25%, #f4f2eb 25% 50%, #d8d7cb 50% 75%, #f4f2eb 75% 100%);
+}
+.dot-white { background: #ffffff; }
+.dot-blue { background: #438edb; }
+.dot-red { background: #d9383a; }
+
+/* Sliders */
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.84rem;
+}
+
+.slider-head label { font-weight: 600; }
+.slider-head output { color: var(--ink-soft); font-size: 0.82rem; min-width: 2.8rem; text-align: end; }
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  margin: 0;
+  height: 30px;
+  cursor: pointer;
+}
+
+/* Sheet options */
+.sheet-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.inline-check input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+
+.mini-select {
+  min-height: 36px;
+  min-width: 72px;
+  padding: 0 8px;
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 0.86rem;
+}
+
+.cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hint-line {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.sheet-summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.print-tip {
+  background: var(--warn-bg);
+  color: var(--warn);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+/* Crash banner & Toast */
+.crash-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: #fdecec;
+  color: #7c1f1f;
+  border: 1px solid #f0b8b8;
+  font-size: 0.9rem;
+}
+
+.crash-banner button {
+  min-height: 36px;
+  padding: 0 12px;
+  background: #7c1f1f;
+  color: #fff;
+}
+
+.toast {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(35, 48, 41, 0.94);
+  color: #fffef9;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  z-index: 50;
+  max-width: min(92vw, 32rem);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop { background: rgba(24, 34, 28, 0.4); }
+
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+dialog h2 { margin: 0; font-size: 1.2rem; }
+dialog h3 { margin: 1.1rem 0 0.3rem; font-size: 0.96rem; }
+dialog p { margin: 0.25rem 0 0.55rem; font-size: 0.92rem; line-height: 1.55; }
+
+#close {
+  background: var(--surface-alt);
+  width: 44px;
+  font-size: 1.35rem;
+  padding: 0;
+}
+
+.share-top { margin-bottom: 12px; }
+
+#offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#offline small { color: var(--ink-soft); font-weight: 500; }
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  padding: 8px 12px;
+  margin-top: 0.8rem;
+  background: var(--surface-alt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center; font: inherit; color: inherit;
+  background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 10px;
+  min-width: 48px; min-height: 44px; text-align: center;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+footer a, summary { color: var(--accent); cursor: pointer; }
+.more-apps a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.more-apps a:hover { text-decoration: underline; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Responsive mobile layout (390x844 optimized) */
+@media (max-width: 899px) {
+  .workspace { gap: 10px; }
+
+  .topbar {
+    gap: 6px 8px;
+    padding-bottom: 8px;
+  }
+
+  .brand-group { flex: 1 1 100%; justify-content: space-between; align-items: baseline; }
+  .topbar-actions { width: 100%; justify-content: flex-end; margin-inline-start: 0; }
+
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .stage-toolbar { gap: 6px; }
+  .view-switch { flex: 1 1 auto; }
+  .view-switch button { flex: 1; padding: 0 8px; font-size: 0.84rem; }
+  .toggle-chip { min-height: 40px; padding: 0 10px; font-size: 0.82rem; }
+  .spec-summary { width: 100%; margin-inline-start: 0; text-align: end; font-size: 0.78rem; }
+
+  .canvas-frame {
+    height: clamp(240px, 38dvh, 330px);
+    padding: 12px;
+  }
+
+  .quick-bar { padding: 6px 8px; gap: 6px; }
+  .zoom-group { flex: 1 1 100%; }
+  .control-group:last-child { width: 100%; justify-content: space-between; }
+  .tool-btn { flex: 1; padding: 0 6px; font-size: 0.82rem; }
+
+  .mobile-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mobile-cta-row .btn { min-height: 46px; font-size: 0.88rem; padding: 0 10px; }
+
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-alt);
+  }
+
+  .tab-btn {
+    min-height: 40px;
+    min-width: 0;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(24, 34, 28, 0.12);
+  }
+
+  .panel-card { display: none; }
+  .panel-card.mobile-active { display: flex; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="crashBanner" class="crash-banner" role="alert" hidden>
+    <span data-text="crashMessage">Something went wrong. Reset settings or reload to recover.</span>
+    <button id="crashReset" type="button" data-text="crashAction">Reset &amp; reload</button>
+  </div>
+
+  <main class="workspace">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong class="app-title" id="appTitle" data-text="appTitle">ID Photo Crop</strong>
+        <span class="release" dir="ltr"><small id="version"></small><span class="beta-tag">Beta</span><span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-chip" id="privacyChip" data-text="privacyBadge" hidden>Local only</span>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="studio">
+      <!-- Primary visual stage -->
+      <section class="stage-column" aria-label="Editor stage">
+        <div class="stage-toolbar">
+          <div class="view-switch" role="tablist" aria-label="Preview mode">
+            <button id="viewCrop" type="button" role="tab" aria-selected="true" class="active" data-text="viewCrop">Crop photo</button>
+            <button id="viewSheet" type="button" role="tab" aria-selected="false" data-text="viewSheet">4×6 sheet</button>
+          </div>
+          <label class="toggle-chip" id="guideToggleWrap">
+            <input id="showGuides" type="checkbox" checked>
+            <span data-text="showGuides">Guides</span>
+          </label>
+          <span class="spec-summary" id="stageMeta" dir="ltr">35×45 mm</span>
+        </div>
+
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="cropCanvas" width="413" height="531" aria-label="ID photo crop canvas"></canvas>
+          <canvas id="sheetCanvas" width="1800" height="1200" hidden aria-label="4 by 6 inch print sheet preview"></canvas>
+          <span id="sampleBadge" class="sample-badge" data-text="sampleBadge">Sample image · Upload yours</span>
+          <span id="eyedropperHint" class="eyedropper-hint" data-text="eyedropperHint" hidden>Tap background to sample</span>
+          <div id="dropOverlay" class="drop-overlay" hidden>
+            <span data-text="dropHint">Drop photo here</span>
+          </div>
+        </div>
+
+        <div class="quick-bar" id="cropControls">
+          <div class="control-group zoom-group">
+            <button id="zoomOut" type="button" class="icon-btn" aria-label="Zoom out">−</button>
+            <input id="zoomSlider" type="range" min="0.5" max="4" step="0.01" value="1" aria-label="Zoom">
+            <button id="zoomIn" type="button" class="icon-btn" aria-label="Zoom in">+</button>
+            <output id="zoomReadout" class="num" dir="ltr">100%</output>
+          </div>
+          <div class="control-group">
+            <button id="rotateLeft" type="button" class="tool-btn" aria-label="Rotate 90° left" title="Rotate 90°">↺</button>
+            <button id="flipX" type="button" class="tool-btn" aria-pressed="false" data-text="flip">Flip</button>
+            <button id="centerPhoto" type="button" class="tool-btn" data-text="recenter">Center</button>
+          </div>
+        </div>
+
+        <div class="mobile-cta-row">
+          <button id="mobileUploadBtn" type="button" class="btn secondary" data-text="uploadPhoto">Choose photo</button>
+          <button id="mobileExportBtn" type="button" class="btn primary" data-text="exportSheetShort">Download 4×6</button>
+        </div>
+
+        <div class="stage-note" id="stageNote"></div>
+      </section>
+
+      <!-- Control panel (side column on desktop, tabbed drawer on mobile) -->
+      <aside class="panel-column" aria-label="Photo controls">
+        <div class="mobile-tabs" role="tablist" aria-label="Tool sections">
+          <button type="button" class="tab-btn active" role="tab" data-tab="spec" aria-selected="true" data-text="tabSpec">Size</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="bg" aria-selected="false" data-text="tabBg">BG</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="tone" aria-selected="false" data-text="tabTone">Light</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="export" aria-selected="false" data-text="tabExport">Print</button>
+        </div>
+
+        <section class="panel-card" data-panel="spec">
+          <div class="card-head">
+            <h2 data-text="photoAndSpec">Photo &amp; Size</h2>
+          </div>
+          <div class="upload-row">
+            <input id="fileInput" type="file" accept="image/*" hidden>
+            <button id="uploadBtn" type="button" class="btn primary-soft" data-text="uploadPhoto">Choose photo</button>
+            <button id="useSampleBtn" type="button" class="btn ghost" data-text="useSample" hidden>Sample</button>
+          </div>
+          <p class="hint-line" data-text="privacyInline">Processed locally in your browser — zero uploads.</p>
+
+          <label class="field-label" for="specSelect" data-text="specLabel">Standard size</label>
+          <select id="specSelect" class="full-select"></select>
+          <div class="spec-grid" id="specPills" role="group" aria-label="Quick sizes"></div>
+
+          <div class="spec-card" id="specDetails">
+            <div class="spec-detail-row"><span data-text="sizeLabel">Size</span><strong id="detailSize" class="num" dir="ltr"></strong></div>
+            <div class="spec-detail-row"><span data-text="headLabel">Head height</span><strong id="detailHead" class="num" dir="ltr"></strong></div>
+            <div class="spec-detail-row"><span data-text="marginLabel">Top margin</span><strong id="detailMargin" class="num" dir="ltr"></strong></div>
+            <div class="spec-detail-row"><span data-text="sheetCountLabel">Per 4×6 sheet</span><strong id="detailSheetCount" class="num" dir="ltr"></strong></div>
+          </div>
+
+          <div class="slider-row tilt-row">
+            <div class="slider-head">
+              <label for="tiltSlider" data-text="straighten">Straighten</label>
+              <output id="tiltReadout" class="num" dir="ltr">0°</output>
+            </div>
+            <input id="tiltSlider" type="range" min="-15" max="15" step="0.5" value="0">
+          </div>
+        </section>
+
+        <section class="panel-card" data-panel="bg">
+          <div class="card-head">
+            <h2 data-text="bgTitle">Background</h2>
+            <button id="sampleBgBtn" type="button" class="link-btn" aria-pressed="false" data-text="pickColor">Pick color</button>
+          </div>
+          <div class="swatch-row" role="radiogroup" aria-label="Background color">
+            <button type="button" class="swatch active" data-bg="original" aria-pressed="true">
+              <span class="dot dot-original" aria-hidden="true"></span>
+              <span data-text="bgOriginal">Original</span>
+            </button>
+            <button type="button" class="swatch" data-bg="#ffffff" aria-pressed="false">
+              <span class="dot dot-white" aria-hidden="true"></span>
+              <span data-text="bgWhite">White</span>
+            </button>
+            <button type="button" class="swatch" data-bg="#438edb" aria-pressed="false">
+              <span class="dot dot-blue" aria-hidden="true"></span>
+              <span data-text="bgBlue">Blue</span>
+            </button>
+            <button type="button" class="swatch" data-bg="#d9383a" aria-pressed="false">
+              <span class="dot dot-red" aria-hidden="true"></span>
+              <span data-text="bgRed">Red</span>
+            </button>
+          </div>
+          <div class="slider-row" id="toleranceWrap">
+            <div class="slider-head">
+              <label for="toleranceSlider" data-text="tolerance">Color tolerance</label>
+              <output id="toleranceReadout" class="num" dir="ltr">28</output>
+            </div>
+            <input id="toleranceSlider" type="range" min="8" max="75" step="1" value="28">
+          </div>
+          <div class="slider-row" id="featherWrap">
+            <div class="slider-head">
+              <label for="featherSlider" data-text="feather">Edge softness</label>
+              <output id="featherReadout" class="num" dir="ltr">12</output>
+            </div>
+            <input id="featherSlider" type="range" min="0" max="30" step="1" value="12">
+          </div>
+          <p class="hint-line" data-text="bgNote">Lightweight solid-wall flood fill (no heavy AI model). Best against plain walls.</p>
+        </section>
+
+        <section class="panel-card" data-panel="tone">
+          <div class="card-head">
+            <h2 data-text="toneTitle">Light &amp; Color</h2>
+            <button id="resetToneBtn" type="button" class="link-btn" data-text="resetAdjust">Reset</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="brightnessSlider" data-text="brightness">Brightness</label>
+              <output id="brightnessReadout" class="num" dir="ltr">0</output>
+            </div>
+            <input id="brightnessSlider" type="range" min="-40" max="40" step="1" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="contrastSlider" data-text="contrast">Contrast</label>
+              <output id="contrastReadout" class="num" dir="ltr">0</output>
+            </div>
+            <input id="contrastSlider" type="range" min="-40" max="40" step="1" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="warmthSlider" data-text="warmth">Warmth</label>
+              <output id="warmthReadout" class="num" dir="ltr">0</output>
+            </div>
+            <input id="warmthSlider" type="range" min="-40" max="40" step="1" value="0">
+          </div>
+        </section>
+
+        <section class="panel-card export-card" data-panel="export">
+          <div class="card-head">
+            <h2 data-text="exportTitle">Print &amp; Export</h2>
+            <span class="dpi-tag" dir="ltr">300 DPI</span>
+          </div>
+          <div class="sheet-options">
+            <label class="inline-check">
+              <input id="showCutLines" type="checkbox" checked>
+              <span data-text="cutLines">Cut guides</span>
+            </label>
+            <label class="inline-check">
+              <span data-text="gapLabel">Gap</span>
+              <select id="gapSelect" class="mini-select" aria-label="Photo gap">
+                <option value="2">2 mm</option>
+                <option value="1">1 mm</option>
+                <option value="0">0 mm</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint-line sheet-summary" id="exportSummary"></p>
+          <div class="cta-stack">
+            <button id="exportSheetBtn" type="button" class="btn primary full" data-text="exportSheet">Download 4×6 print sheet (JPG)</button>
+            <button id="exportSingleBtn" type="button" class="btn secondary full" data-text="exportSingle">Download single photo (JPG)</button>
+          </div>
+          <p class="hint-line print-tip" data-text="printTip">Print at 4×6" (10×15 cm) without borderless cropping/stretching to preserve exact millimeter size.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareTool" type="button" class="btn secondary full" data-text="shareTool">Share this tool</button>
+    </div>
+
+    <div class="help-body">
+      <h3><span data-text="helpQuickTitle">Quick steps</span></h3>
+      <p data-text="helpStep1"></p>
+      <p data-text="helpStep2"></p>
+      <p data-text="helpStep3"></p>
+      <h3><span data-text="helpBgTitle">Background &amp; privacy</span></h3>
+      <p data-text="helpBgBody"></p>
+      <p data-text="helpPrivacyBody"></p>
+      <h3><span data-text="helpPrintTitle">Printing tips</span></h3>
+      <p data-text="helpPrintBody"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <p class="more-apps">
+        <a id="moreAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View more apps by TaiOne ↗</a>
+      </p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Base 18-language boilerplate for shared webapp-kit chrome, updates, and history.
+const baseMessages = {
+  "en": {
+    "name": "English",
+    "appTitle": "ID Photo Crop",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "View more apps by TaiOne ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "證件照裁切",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "证件照裁剪",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "証明写真メーカー",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne のほかのアプリを見る ↗",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "증명사진 자르기",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Foto de Carnet",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Ver más apps de TaiOne ↗",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Foto para Documento",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Ver mais apps de TaiOne ↗",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Photo d'Identité",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Voir d’autres applis de TaiOne ↗",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Passbild-Zuschnitt",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Fototessera",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Фото на документы",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Vesikalık Kırpma",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "قص صور الهوية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "आईडी फोटो क्रॉप",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के और ऐप देखें ↗",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "আইডি ফটো ক্রপ",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "moreApps": "TaiOne-এর আরও অ্যাপ দেখুন ↗",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Crop Pas Foto",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Cắt ảnh thẻ",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Xem thêm ứng dụng của TaiOne ↗",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "ตัดรูปติดบัตร",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "ดูแอปอื่นของ TaiOne ↗",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+// Feature strings (Beta v001: deeply localized in en & zh-TW; en fallback for remaining 16 locales).
+const featureEn = {
+  privacyBadge: '100% local · Zero uploads',
+  privacyInline: 'Processed locally in your browser — photos never leave your device.',
+  viewCrop: 'Crop photo',
+  viewSheet: '4×6 sheet',
+  showGuides: 'Guides',
+  sampleBadge: 'Sample image · Upload yours',
+  eyedropperHint: 'Tap the background to sample its color',
+  dropHint: 'Drop your photo here',
+  flip: 'Flip',
+  recenter: 'Center',
+  uploadPhoto: 'Choose photo',
+  useSample: 'Sample',
+  exportSheetShort: 'Download 4×6',
+  tabSpec: 'Size',
+  tabBg: 'BG',
+  tabTone: 'Light',
+  tabExport: 'Print',
+  photoAndSpec: 'Photo & Size',
+  specLabel: 'Standard size',
+  sizeLabel: 'Size',
+  headLabel: 'Head height',
+  marginLabel: 'Top margin',
+  sheetCountLabel: 'Per 4×6 sheet',
+  straighten: 'Straighten',
+  bgTitle: 'Background',
+  pickColor: 'Pick color',
+  bgOriginal: 'Original',
+  bgWhite: 'White',
+  bgBlue: 'Blue',
+  bgRed: 'Red',
+  tolerance: 'Color tolerance',
+  feather: 'Edge softness',
+  bgNote: 'Lightweight solid-wall flood fill (no 40MB+ AI model, safe on phones). Works best with plain walls.',
+  toneTitle: 'Light & Color',
+  resetAdjust: 'Reset',
+  brightness: 'Brightness',
+  contrast: 'Contrast',
+  warmth: 'Warmth',
+  exportTitle: 'Print & Export',
+  cutLines: 'Cut guides',
+  gapLabel: 'Gap',
+  exportSheet: 'Download 4×6 print sheet (JPG)',
+  exportSingle: 'Download single photo (JPG)',
+  printTip: 'Print as 4×6" (10×15 cm) without borderless cropping/stretching to preserve exact millimeter dimensions.',
+  shareTool: 'Share this tool',
+  helpQuickTitle: 'Quick steps',
+  helpStep1: '1. Choose a photo (or test with the built-in sample). Drag and zoom so the crown of the head and chin sit inside the green guides.',
+  helpStep2: '2. Fine-tune brightness, contrast, and warmth. On plain walls, switch the background to White, Blue, or Red.',
+  helpStep3: '3. Export a 300 DPI 4×6" print sheet (1800×1200 px) to print cheaply at a kiosk, or download the single photo for online forms.',
+  helpBgTitle: 'Background & privacy',
+  helpBgBody: 'Background replacement uses a fast, edge-connected Canvas flood fill instead of heavy 40MB+ neural models, keeping mobile browsers fast and crash-free. Use “Pick color” if the auto-sampled wall color misses.',
+  helpPrivacyBody: 'Your photos stay 100% inside your browser memory and are never uploaded or stored persistently. Only language and size preferences are saved.',
+  helpPrintTitle: 'Printing tips',
+  helpPrintBody: 'The exported JPG includes 300 DPI metadata so 4×6" photo kiosks print at exact millimeter scale. Choose standard 4×6" print (turn off auto-crop/fit-to-frame when available).',
+  crashMessage: 'Something went wrong. Reset preferences or reload to recover.',
+  crashAction: 'Reset & reload',
+  // Specs
+  specTw2Head: 'Taiwan 2" Head (35×45 mm)',
+  shortTw2Head: 'TW 2" Head',
+  specTw2Half: 'Taiwan 2" Half-body (42×47 mm)',
+  shortTw2Half: 'TW 2" Half',
+  specTw1In: 'Taiwan 1" ID (28×35 mm)',
+  shortTw1In: 'TW 1"',
+  specUsVisa: 'US Visa / Passport (2×2 in)',
+  shortUsVisa: 'US Visa',
+  specJpVisa: 'Japan Visa (45×45 mm)',
+  shortJpVisa: 'JP Visa',
+  specSchengen: 'Schengen / EU (35×45 mm)',
+  shortSchengen: 'Schengen',
+  noteTw2Head: 'Taiwan ID / Passport: white background, head 32–36 mm (crown to chin), neutral expression.',
+  noteTw2Half: 'Taiwan 2" half-body: head 25–30 mm, suitable for resumes, student IDs, and certificates.',
+  noteTw1In: 'Taiwan 1" photo: ideal for driver licenses, physical exams, and club cards.',
+  noteUsVisa: 'US 2×2" (600×600 px): eyes 56–69% from bottom. Auto-uses 0 mm gap to fit 6 exact photos (watch 1–2% kiosk edge trim).',
+  noteJpVisa: 'Japan Visa: 45×45 mm square, white plain background, head 32–36 mm.',
+  noteSchengen: 'Schengen / EU: 35×45 mm, head 32–36 mm, plain light-gray or white background.',
+  // Dynamic statuses
+  sheetSummaryFmt: '{count} photos ({cols}×{rows}) on 4×6" · {w}×{h} px · 300 DPI',
+  sheetTightNote: 'Note: tight outer edge for 6-up 2×2". Select 1–2 mm gap or center carefully at kiosk.',
+  stageMetaFmt: '{mm} · {px} px · {count} on 4×6"',
+  pcsUnit: '{count} pcs',
+  exportedSheet: 'Saved 4×6 print sheet ({count} photos, 300 DPI JPG)',
+  exportedSingle: 'Saved single photo ({px} px, 300 DPI JPG)',
+  photoLoaded: 'Photo loaded locally',
+  sampleLoaded: 'Switched back to sample image',
+  loadFailed: 'Could not read this image. Try a JPG or PNG photo.',
+  toneReset: 'Light adjustments reset',
+  colorPicked: 'Background color sampled',
+  copiedShare: 'Link copied to clipboard',
+  exportFailed: 'Export failed. Please try again.',
+  invalidFile: 'Please select an image file (JPG, PNG, WebP).',
+  zoomLabel: 'Zoom',
+  rotateLeftLabel: 'Rotate 90° left',
+  sheetGapLabel: 'Photo gap'
+};
+
+const featureZhTW = {
+  privacyBadge: '100% 本地處理 · 不上傳',
+  privacyInline: '全程在瀏覽器內完成處理，照片絕不上傳伺服器。',
+  viewCrop: '單張裁切',
+  viewSheet: '4×6 排版',
+  showGuides: '參考線',
+  sampleBadge: '示範影像 · 請上傳您的照片',
+  eyedropperHint: '請點擊照片中的背景區域取樣顏色',
+  dropHint: '拖放到這裡載入照片',
+  flip: '翻轉',
+  recenter: '置中',
+  uploadPhoto: '選擇照片',
+  useSample: '示範圖',
+  exportSheetShort: '下載 4×6',
+  tabSpec: '規格',
+  tabBg: '背景',
+  tabTone: '調色',
+  tabExport: '匯出',
+  photoAndSpec: '照片與規格',
+  specLabel: '證件照標準尺寸',
+  sizeLabel: '實體尺寸',
+  headLabel: '頭頂至下巴',
+  marginLabel: '頭頂留白',
+  sheetCountLabel: '4×6 可印張數',
+  straighten: '水平微調',
+  bgTitle: '背景色替換',
+  pickColor: '滴管取色',
+  bgOriginal: '原始',
+  bgWhite: '純白',
+  bgBlue: '證件藍',
+  bgRed: '證件紅',
+  tolerance: '色差容差',
+  feather: '邊緣柔和',
+  bgNote: '輕量純色牆連通去背（無 40MB+ 重型 AI 模型，手機不閃退），建議使用素面牆拍攝的照片。',
+  toneTitle: '光線與色溫微調',
+  resetAdjust: '重設',
+  brightness: '亮度',
+  contrast: '對比',
+  warmth: '色溫',
+  exportTitle: '沖洗排版與匯出',
+  cutLines: '裁切線',
+  gapLabel: '間距',
+  exportSheet: '下載 4×6 沖洗排版圖（JPG）',
+  exportSingle: '下載單張證件照（JPG）',
+  printTip: '超商印 4×6 吋相片紙（約 6 元）時，請保持原尺寸勿放大滿版裁切，以確保實體 mm 精準。',
+  shareTool: '分享這個工具',
+  helpQuickTitle: '三步完成',
+  helpStep1: '1. 點選「選擇照片」（或直接用內建示範圖體驗），拖曳與縮放讓頭頂與下巴落在綠色輔助參考線內。',
+  helpStep2: '2. 視需要微調亮度、對比與色溫（去室內黃光很好用）。素色牆拍攝可切換白／藍／紅背景。',
+  helpStep3: '3. 點「下載 4×6 沖洗排版圖」，產出真實 300 DPI（1800×1200 px）JPG，直接存手機去超商印 6 元省數百元。',
+  helpBgTitle: '輕量去背與隱私說明',
+  helpBgBody: '背景替換採純 Canvas 邊緣連通色差算法，不載入 40MB+ 重型模型，手機操作流暢不當機。若自動偵測背景顏色不準，可按「滴管取色」手動點牆面。',
+  helpPrivacyBody: '您的照片 100% 留在本機瀏覽器記憶體中，不會上傳網路，也不會寫入永久儲存空間。僅保存語言、規格與參考線偏好。',
+  helpPrintTitle: '超商沖洗提醒',
+  helpPrintBody: '匯出之 JPG 已寫入真實 300 DPI 解析度標記。至超商 ibon / FamiPort 列印 4×6 吋相片（10×15 cm）時，若機台詢問是否滿版，請留意四周約 1–2% 的輕微裁切。',
+  crashMessage: '發生未預期的錯誤，可重設偏好或重新載入以恢復正常。',
+  crashAction: '重設並重新載入',
+  // Specs
+  specTw2Head: '台灣 2 吋大頭照（35×45 mm）',
+  shortTw2Head: '2吋大頭',
+  specTw2Half: '台灣 2 吋半身照（42×47 mm）',
+  shortTw2Half: '2吋半身',
+  specTw1In: '台灣 1 吋證件照（28×35 mm）',
+  shortTw1In: '1吋證件',
+  specUsVisa: '美簽／美國護照（2×2 吋）',
+  shortUsVisa: '美簽2×2',
+  specJpVisa: '日本簽證（45×45 mm）',
+  shortJpVisa: '日簽45',
+  specSchengen: '申根／歐盟護照（35×45 mm）',
+  shortSchengen: '申根護照',
+  noteTw2Head: '台灣身分證／護照：純白背景、頭高 32–36 mm（頭頂至下巴）、露耳眉且表情自然。',
+  noteTw2Half: '台灣 2 吋半身照：頭高 25–30 mm，常用於履歷、健保卡、學生證與各類證照。',
+  noteTw1In: '台灣 1 吋證件照：適合駕照、體檢表、社團與識別證使用。',
+  noteUsVisa: '美簽 2×2 吋（600×600 px）：眼線距底邊 56–69%。已自動採 0 mm 緊密裁切線排滿 6 張（超商機台外緣可能微裁 1–2%）。',
+  noteJpVisa: '日本簽證：45×45 mm 正方形、純白素面背景、頭高 32–36 mm。',
+  noteSchengen: '申根簽證／歐盟護照：35×45 mm、頭高 32–36 mm、淺灰或純白背景。',
+  // Dynamic statuses
+  sheetSummaryFmt: '4×6 吋共排 {count} 張（{cols}×{rows}）· {w}×{h} px · 300 DPI',
+  sheetTightNote: '提醒：美簽 6 張排法外緣幾乎貼邊，超商機台可能微裁 1–2%，建議自行預留一點臉部空間。',
+  stageMetaFmt: '{mm} · {px} px · 4×6 排 {count} 張',
+  pcsUnit: '{count} 張',
+  exportedSheet: '已下載 4×6 沖洗排版圖（{count} 張 · 300 DPI JPG）',
+  exportedSingle: '已下載單張證件照（{px} px · 300 DPI JPG）',
+  photoLoaded: '已載入照片（全程本地處理）',
+  sampleLoaded: '已切回內建示範影像',
+  loadFailed: '無法讀取這張圖片，請改選 JPG 或 PNG 檔案。',
+  toneReset: '已重設光線與色溫微調',
+  colorPicked: '已取樣背景色',
+  copiedShare: '已複製工具連結',
+  exportFailed: '匯出失敗，請重試。',
+  invalidFile: '請選擇圖片檔案（JPG、PNG、WebP）。',
+  zoomLabel: '縮放',
+  rotateLeftLabel: '向左旋轉 90°',
+  sheetGapLabel: '照片間距'
+};
+
+const messages = {};
+for (const [code, base] of Object.entries(baseMessages)) {
+  const extra = code === 'zh-TW' ? featureZhTW : featureEn;
+  messages[code] = { ...featureEn, ...extra, ...base };
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Official millimeter dimensions converted at exact 300 DPI (1 inch = 25.4 mm).
+const MM_PER_INCH = 25.4;
+const PRINT_DPI = 300;
+const PX_PER_MM = PRINT_DPI / MM_PER_INCH; // ~11.8110236 px/mm
+
+const SHEET_SHORT_PX = 1200; // 4 in @ 300 DPI (101.6 mm)
+const SHEET_LONG_PX = 1800;  // 6 in @ 300 DPI (152.4 mm)
+
+const PHOTO_SPECS = [
+  {
+    id: 'tw-2in-head',
+    labelKey: 'specTw2Head',
+    shortKey: 'shortTw2Head',
+    widthMm: 35,
+    heightMm: 45,
+    widthPx: 413,
+    heightPx: 531,
+    headMinMm: 32,
+    headMaxMm: 36,
+    headTargetRatio: 0.755, // ~34 mm / 45 mm
+    topMinMm: 3,
+    topMaxMm: 5,
+    topTargetRatio: 0.088,  // ~4 mm / 45 mm
+    eyeFromBottomMin: null,
+    eyeFromBottomMax: null,
+    eyeLineRatio: 0.45,     // from top
+    suggestedBg: '#ffffff',
+    noteKey: 'noteTw2Head'
+  },
+  {
+    id: 'tw-2in-half',
+    labelKey: 'specTw2Half',
+    shortKey: 'shortTw2Half',
+    widthMm: 42,
+    heightMm: 47,
+    widthPx: 496,
+    heightPx: 555,
+    headMinMm: 25,
+    headMaxMm: 30,
+    headTargetRatio: 0.585, // ~27.5 mm / 47 mm
+    topMinMm: 3,
+    topMaxMm: 6,
+    topTargetRatio: 0.095,  // ~4.5 mm / 47 mm
+    eyeFromBottomMin: null,
+    eyeFromBottomMax: null,
+    eyeLineRatio: 0.37,
+    suggestedBg: '#ffffff',
+    noteKey: 'noteTw2Half'
+  },
+  {
+    id: 'tw-1in',
+    labelKey: 'specTw1In',
+    shortKey: 'shortTw1In',
+    widthMm: 28,
+    heightMm: 35,
+    widthPx: 331,
+    heightPx: 413,
+    headMinMm: 20,
+    headMaxMm: 25,
+    headTargetRatio: 0.643, // ~22.5 mm / 35 mm
+    topMinMm: 2.5,
+    topMaxMm: 4.5,
+    topTargetRatio: 0.10,   // ~3.5 mm / 35 mm
+    eyeFromBottomMin: null,
+    eyeFromBottomMax: null,
+    eyeLineRatio: 0.42,
+    suggestedBg: '#ffffff',
+    noteKey: 'noteTw1In'
+  },
+  {
+    id: 'us-visa',
+    labelKey: 'specUsVisa',
+    shortKey: 'shortUsVisa',
+    widthMm: 50.8,
+    heightMm: 50.8,
+    widthPx: 600,
+    heightPx: 600,
+    headMinMm: 25.4,
+    headMaxMm: 35.0,
+    headTargetRatio: 0.59,  // ~30 mm / 50.8 mm
+    topMinMm: 4.0,
+    topMaxMm: 10.0,
+    topTargetRatio: 0.125,
+    eyeFromBottomMin: 0.56,
+    eyeFromBottomMax: 0.69,
+    eyeLineRatio: 0.375,    // 62.5% from bottom = 37.5% from top
+    suggestedBg: '#ffffff',
+    noteKey: 'noteUsVisa'
+  },
+  {
+    id: 'jp-visa',
+    labelKey: 'specJpVisa',
+    shortKey: 'shortJpVisa',
+    widthMm: 45,
+    heightMm: 45,
+    widthPx: 531,
+    heightPx: 531,
+    headMinMm: 32,
+    headMaxMm: 36,
+    headTargetRatio: 0.755,
+    topMinMm: 2,
+    topMaxMm: 4,
+    topTargetRatio: 0.075,
+    eyeFromBottomMin: null,
+    eyeFromBottomMax: null,
+    eyeLineRatio: 0.44,
+    suggestedBg: '#ffffff',
+    noteKey: 'noteJpVisa'
+  },
+  {
+    id: 'schengen',
+    labelKey: 'specSchengen',
+    shortKey: 'shortSchengen',
+    widthMm: 35,
+    heightMm: 45,
+    widthPx: 413,
+    heightPx: 531,
+    headMinMm: 32,
+    headMaxMm: 36,
+    headTargetRatio: 0.755,
+    topMinMm: 2.5,
+    topMaxMm: 5.5,
+    topTargetRatio: 0.09,
+    eyeFromBottomMin: null,
+    eyeFromBottomMax: null,
+    eyeLineRatio: 0.45,
+    suggestedBg: '#ffffff',
+    noteKey: 'noteSchengen'
+  }
+];
+
+function getSpecById(id) {
+  return PHOTO_SPECS.find(s => s.id === id) || PHOTO_SPECS[0];
+}
+
+// Find optimal 4x6 print layout preserving exact 300 DPI millimeter dimensions.
+function computeSheetLayout(spec, gapMm = 2) {
+  const safeGapMm = Math.max(0, Math.min(6, Number(gapMm) || 0));
+  const gapPx = Math.round(safeGapMm * PX_PER_MM);
+
+  // Test landscape 1800x1200 (6"x4") and portrait 1200x1800 (4"x6"), with photo upright or rotated 90°.
+  // Allow zero margin edge fit when needed (e.g. US 2x2" = 600x600 fits 3x2 = 6 seamlessly on 1800x1200).
+  const sheets = [
+    { sheetW: SHEET_LONG_PX, sheetH: SHEET_SHORT_PX, orientation: 'landscape' },
+    { sheetW: SHEET_SHORT_PX, sheetH: SHEET_LONG_PX, orientation: 'portrait' }
+  ];
+  const preferredMarginPx = Math.round(3.5 * PX_PER_MM); // ~41 px safe margin from kiosk bleed
+
+  let best = null;
+  for (const sheet of sheets) {
+    for (const rotated of [false, true]) {
+      const tileW = rotated ? spec.heightPx : spec.widthPx;
+      const tileH = rotated ? spec.widthPx : spec.heightPx;
+      // Try with safe margin first, then minimal margin only if it increases count (like 2x2" x 6)
+      for (const marginPx of [preferredMarginPx, 0]) {
+        const usableW = sheet.sheetW - marginPx * 2;
+        const usableH = sheet.sheetH - marginPx * 2;
+        const cols = Math.floor((usableW + gapPx) / (tileW + gapPx));
+        const rows = Math.floor((usableH + gapPx) / (tileH + gapPx));
+        const count = cols * rows;
+        if (count <= 0) continue;
+        const blockW = cols * tileW + (cols - 1) * gapPx;
+        const blockH = rows * tileH + (rows - 1) * gapPx;
+        const startX = Math.floor((sheet.sheetW - blockW) / 2);
+        const startY = Math.floor((sheet.sheetH - blockH) / 2);
+        const minEdge = Math.min(startX, startY, sheet.sheetW - (startX + blockW), sheet.sheetH - (startY + blockH));
+
+        const candidate = {
+          sheetW: sheet.sheetW,
+          sheetH: sheet.sheetH,
+          orientation: sheet.orientation,
+          cols,
+          rows,
+          count,
+          rotated,
+          tileW,
+          tileH,
+          gapPx,
+          gapMm: safeGapMm,
+          startX,
+          startY,
+          minEdgePx: minEdge,
+          tightEdge: minEdge < 18
+        };
+
+        if (
+          !best ||
+          candidate.count > best.count ||
+          (candidate.count === best.count && candidate.orientation === 'landscape' && best.orientation === 'portrait' && candidate.minEdgePx >= 18) ||
+          (candidate.count === best.count && candidate.orientation === best.orientation && candidate.minEdgePx > best.minEdgePx) ||
+          (candidate.count === best.count && candidate.orientation === best.orientation && candidate.minEdgePx === best.minEdgePx && !candidate.rotated && best.rotated)
+        ) {
+          best = candidate;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { PHOTO_SPECS, getSpecById, computeSheetLayout, PRINT_DPI, PX_PER_MM, SHEET_SHORT_PX, SHEET_LONG_PX };
+}
+</script>
+<script>
+'use strict';
+
+// Pure Canvas image helpers: procedural sample portrait, lightweight edge flood-fill
+// background replacement (zero ONNX/ML models), tone adjustments, and 300 DPI metadata.
+
+function createSamplePortrait() {
+  const w = 900;
+  const h = 1160;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Uniform soft cool-gray studio wall so background replacement demo works cleanly
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#dde6ed');
+  bg.addColorStop(1, '#d3dde6');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle shoulder silhouette (navy collared shirt)
+  ctx.save();
+  ctx.fillStyle = '#2f4558';
+  ctx.beginPath();
+  ctx.moveTo(95, h + 10);
+  ctx.quadraticCurveTo(105, 895, 250, 845);
+  ctx.lineTo(368, 800);
+  ctx.lineTo(532, 800);
+  ctx.lineTo(650, 845);
+  ctx.quadraticCurveTo(795, 895, 805, h + 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Shirt inner V & crisp white undershirt
+  ctx.fillStyle = '#f2f0eb';
+  ctx.beginPath();
+  ctx.moveTo(395, 815);
+  ctx.lineTo(450, 965);
+  ctx.lineTo(505, 815);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left & right shirt collars
+  ctx.fillStyle = '#263848';
+  ctx.beginPath();
+  ctx.moveTo(366, 796);
+  ctx.lineTo(450, 955);
+  ctx.lineTo(352, 878);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(534, 796);
+  ctx.lineTo(450, 955);
+  ctx.lineTo(548, 878);
+  ctx.closePath();
+  ctx.fill();
+
+  // Neck with soft jaw shadow under chin
+  ctx.fillStyle = '#e5be9e';
+  ctx.beginPath();
+  ctx.roundRect(386, 650, 128, 185, 22);
+  ctx.fill();
+
+  const neckShadow = ctx.createLinearGradient(0, 655, 0, 745);
+  neckShadow.addColorStop(0, 'rgba(130, 82, 54, 0.28)');
+  neckShadow.addColorStop(1, 'rgba(130, 82, 54, 0)');
+  ctx.fillStyle = neckShadow;
+  ctx.beginPath();
+  ctx.rect(386, 655, 128, 92);
+  ctx.fill();
+
+  // Ears
+  ctx.fillStyle = '#e7c1a2';
+  ctx.beginPath();
+  ctx.ellipse(279, 476, 30, 58, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(621, 476, 30, 58, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Back hair silhouette
+  ctx.fillStyle = '#2f2925';
+  ctx.beginPath();
+  ctx.ellipse(450, 390, 198, 224, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Face oval proportioned for 35x45mm ID guides (~34mm crown-to-chin)
+  const skin = ctx.createRadialGradient(435, 420, 40, 450, 465, 230);
+  skin.addColorStop(0, '#f4d3b6');
+  skin.addColorStop(0.7, '#eabf9c');
+  skin.addColorStop(1, '#dda882');
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.ellipse(450, 472, 168, 226, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Gentle cheek warmth
+  ctx.fillStyle = 'rgba(218, 130, 110, 0.14)';
+  ctx.beginPath();
+  ctx.ellipse(360, 520, 44, 24, 0, 0, Math.PI * 2);
+  ctx.ellipse(540, 520, 44, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soft natural hair top & side waves
+  ctx.fillStyle = '#2b2420';
+  ctx.beginPath();
+  ctx.moveTo(266, 442);
+  ctx.quadraticCurveTo(255, 220, 450, 192);
+  ctx.quadraticCurveTo(645, 220, 634, 442);
+  ctx.quadraticCurveTo(618, 340, 560, 310);
+  ctx.quadraticCurveTo(485, 275, 402, 318);
+  ctx.quadraticCurveTo(320, 345, 266, 442);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle hair sheen
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.beginPath();
+  ctx.ellipse(412, 246, 95, 28, -0.18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyebrows
+  ctx.strokeStyle = '#3b302a';
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(342, 412);
+  ctx.quadraticCurveTo(378, 396, 412, 410);
+  ctx.moveTo(488, 410);
+  ctx.quadraticCurveTo(522, 396, 558, 412);
+  ctx.stroke();
+
+  // Eyes (neutral, looking straight at camera)
+  for (const ex of [378, 522]) {
+    ctx.fillStyle = '#f8f6f3';
+    ctx.beginPath();
+    ctx.ellipse(ex, 454, 27, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#332822';
+    ctx.beginPath();
+    ctx.arc(ex, 454, 11.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#181412';
+    ctx.beginPath();
+    ctx.arc(ex, 454, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.arc(ex - 4, 450, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2d241f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(ex - 27, 455);
+    ctx.quadraticCurveTo(ex, 438, ex + 27, 455);
+    ctx.stroke();
+  }
+
+  // Subtle nose bridge and nostrils
+  ctx.strokeStyle = 'rgba(155, 102, 72, 0.36)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(450, 468);
+  ctx.quadraticCurveTo(445, 520, 436, 540);
+  ctx.quadraticCurveTo(450, 552, 464, 540);
+  ctx.stroke();
+
+  // Closed calm mouth (ID photo compliant)
+  ctx.strokeStyle = '#b46f62';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(405, 606);
+  ctx.quadraticCurveTo(450, 616, 495, 606);
+  ctx.stroke();
+
+  ctx.restore();
+  return canvas;
+}
+
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+// Perceptually weighted Euclidean color distance (fast & works well on studio walls).
+function colorDist(r1, g1, b1, r2, g2, b2) {
+  const dr = r1 - r2;
+  const dg = g1 - g2;
+  const db = b1 - b2;
+  const rMean = (r1 + r2) * 0.5;
+  return Math.sqrt(
+    (2 + rMean / 256) * dr * dr +
+    4 * dg * dg +
+    (2 + (255 - rMean) / 256) * db * db
+  );
+}
+
+// Median RGB from upper, left, and right borders (avoids shoulders at bottom).
+function sampleEdgeBackground(imageData) {
+  const { data, width, height } = imageData;
+  const rs = [], gs = [], bs = [];
+  const stepX = Math.max(1, Math.floor(width / 24));
+  const stepY = Math.max(1, Math.floor(height / 24));
+
+  const pushPx = (x, y) => {
+    const i = (y * width + x) * 4;
+    if (data[i + 3] < 200) return;
+    rs.push(data[i]);
+    gs.push(data[i + 1]);
+    bs.push(data[i + 2]);
+  };
+
+  for (let x = 2; x < width - 2; x += stepX) {
+    pushPx(x, 2);
+    pushPx(x, Math.min(height - 1, 8));
+  }
+  const sideMaxY = Math.floor(height * 0.65);
+  for (let y = 2; y < sideMaxY; y += stepY) {
+    pushPx(2, y);
+    pushPx(width - 3, y);
+  }
+  if (!rs.length) return [220, 228, 235];
+  const median = arr => {
+    arr.sort((a, b) => a - b);
+    return arr[arr.length >> 1];
+  };
+  return [median(rs), median(gs), median(bs)];
+}
+
+// Lightweight edge-connected flood-fill background replacement with soft feathering.
+// Downsamples to max 1000px side if needed so mobile phones never OOM.
+function createBackgroundReplacedCanvas(sourceCanvas, targetHex, seedRgb, tolerance, feather) {
+  const out = document.createElement('canvas');
+  const w = sourceCanvas.width;
+  const h = sourceCanvas.height;
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(sourceCanvas, 0, 0);
+
+  if (!targetHex || targetHex === 'original') return out;
+
+  const img = ctx.getImageData(0, 0, w, h);
+  const data = img.data;
+  const total = w * h;
+  const [tr, tg, tb] = hexToRgb(targetHex);
+  const [sr, sg, sb] = seedRgb || sampleEdgeBackground(img);
+
+  // Scale slider range into weighted RGB distance (~0..765 max)
+  const hardThresh = tolerance * 3.1;
+  const softThresh = hardThresh + feather * 3.4;
+
+  // 0 = unvisited, 1 = background, 2 = soft edge/visited
+  const mask = new Float32Array(total);
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+
+  const enqueue = idx => {
+    if (visited[idx]) return;
+    const p = idx * 4;
+    const d = colorDist(data[p], data[p + 1], data[p + 2], sr, sg, sb);
+    if (d <= softThresh) {
+      visited[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+
+  // Seed along top, left, right edges (and upper-lower side corners)
+  for (let x = 0; x < w; x++) enqueue(x);
+  for (let y = 0; y < h; y++) {
+    enqueue(y * w);
+    enqueue(y * w + (w - 1));
+  }
+
+  // BFS flood fill: stop spreading past non-background hard foreground barrier
+  while (head < tail) {
+    const idx = queue[head++];
+    const p = idx * 4;
+    const d = colorDist(data[p], data[p + 1], data[p + 2], sr, sg, sb);
+    if (d <= hardThresh) {
+      mask[idx] = 1;
+      const x = idx % w;
+      const y = (idx - x) / w;
+      if (x > 0) enqueue(idx - 1);
+      if (x < w - 1) enqueue(idx + 1);
+      if (y > 0) enqueue(idx - w);
+      if (y < h - 1) enqueue(idx + w);
+    } else if (d <= softThresh && softThresh > hardThresh) {
+      // Soft feather transition, do not expand beyond foreground edge
+      mask[idx] = Math.max(mask[idx], 1 - (d - hardThresh) / (softThresh - hardThresh));
+    }
+  }
+
+  // One-pass subtle 4-neighbor blend on border pixels for cleaner hair edges
+  for (let i = 0; i < total; i++) {
+    let alpha = mask[i];
+    if (alpha <= 0) continue;
+    if (alpha < 1) {
+      alpha = alpha * alpha * (3 - 2 * alpha); // smoothstep
+    }
+    const p = i * 4;
+    // Slight despill blends fringe pixels smoothly into target background
+    data[p] = Math.round(data[p] * (1 - alpha) + tr * alpha);
+    data[p + 1] = Math.round(data[p + 1] * (1 - alpha) + tg * alpha);
+    data[p + 2] = Math.round(data[p + 2] * (1 - alpha) + tb * alpha);
+  }
+
+  ctx.putImageData(img, 0, 0);
+  return out;
+}
+
+// Apply brightness, contrast, and warmth non-destructively to a canvas context's ImageData.
+function applyToneToCanvas(canvas, brightness, contrast, warmth) {
+  if (!brightness && !contrast && !warmth) return;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  const brightOffset = brightness * 1.9;
+  const cVal = contrast * 2.2;
+  const factor = (259 * (cVal + 255)) / (255 * (259 - cVal));
+  const warmR = warmth * 0.65;
+  const warmB = -warmth * 0.65;
+
+  for (let i = 0; i < d.length; i += 4) {
+    let r = factor * (d[i] + brightOffset - 128) + 128 + warmR;
+    let g = factor * (d[i + 1] + brightOffset - 128) + 128;
+    let b = factor * (d[i + 2] + brightOffset - 128) + 128 + warmB;
+    d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+    d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// Build a clean 300 DPI 4x6 print sheet canvas with optional hairline cut guides.
+function renderPrintSheet(sheetCanvas, singlePhotoCanvas, spec, layout, options) {
+  sheetCanvas.width = layout.sheetW;
+  sheetCanvas.height = layout.sheetH;
+  const ctx = sheetCanvas.getContext('2d');
+
+  // Crisp pure white photographic paper base
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, layout.sheetW, layout.sheetH);
+
+  for (let r = 0; r < layout.rows; r++) {
+    for (let c = 0; c < layout.cols; c++) {
+      const x = layout.startX + c * (layout.tileW + layout.gapPx);
+      const y = layout.startY + r * (layout.tileH + layout.gapPx);
+
+      ctx.save();
+      if (layout.rotated) {
+        ctx.translate(x + layout.tileW / 2, y + layout.tileH / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(singlePhotoCanvas, -spec.widthPx / 2, -spec.heightPx / 2, spec.widthPx, spec.heightPx);
+      } else {
+        ctx.drawImage(singlePhotoCanvas, x, y, layout.tileW, layout.tileH);
+      }
+      ctx.restore();
+
+      if (options.showCutLines) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(130, 140, 134, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash(layout.gapPx > 0 ? [] : [8, 6]);
+        ctx.strokeRect(x + 0.5, y + 0.5, layout.tileW - 1, layout.tileH - 1);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Subtle corner crop ticks outside tile block when there is paper margin
+  if (options.showCutLines && layout.minEdgePx >= 14) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(100, 110, 104, 0.45)';
+    ctx.lineWidth = 1.25;
+    const tick = 10;
+    const off = 4;
+    for (let c = 0; c <= layout.cols; c++) {
+      const vx = layout.startX + c * layout.tileW + Math.max(0, c - 1) * layout.gapPx;
+      ctx.beginPath();
+      ctx.moveTo(vx, layout.startY - off);
+      ctx.lineTo(vx, layout.startY - off - tick);
+      const bottomY = layout.startY + layout.rows * layout.tileH + (layout.rows - 1) * layout.gapPx;
+      ctx.moveTo(vx, bottomY + off);
+      ctx.lineTo(vx, bottomY + off + tick);
+      ctx.stroke();
+    }
+  }
+}
+
+// Write exact 300 DPI metadata into JFIF APP0 header so print kiosks read true mm size.
+function injectJpegDpiBuffer(arrayBuffer, dpi = 300) {
+  const bytes = new Uint8Array(arrayBuffer);
+  if (bytes.length < 20 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return bytes;
+
+  // Existing JFIF APP0 header
+  if (bytes[2] === 0xff && bytes[3] === 0xe0 &&
+      bytes[6] === 0x4a && bytes[7] === 0x46 && bytes[8] === 0x49 && bytes[9] === 0x46 && bytes[10] === 0x00) {
+    bytes[13] = 1; // pixels per inch
+    bytes[14] = (dpi >> 8) & 0xff;
+    bytes[15] = dpi & 0xff;
+    bytes[16] = (dpi >> 8) & 0xff;
+    bytes[17] = dpi & 0xff;
+    return bytes;
+  }
+
+  // Insert JFIF APP0 segment immediately after SOI if absent
+  const app0 = new Uint8Array([
+    0xff, 0xe0, 0x00, 0x10,
+    0x4a, 0x46, 0x49, 0x46, 0x00,
+    0x01, 0x01,
+    0x01,
+    (dpi >> 8) & 0xff, dpi & 0xff,
+    (dpi >> 8) & 0xff, dpi & 0xff,
+    0x00, 0x00
+  ]);
+  const out = new Uint8Array(bytes.length + app0.length);
+  out.set(bytes.subarray(0, 2), 0);
+  out.set(app0, 2);
+  out.set(bytes.subarray(2), 2 + app0.length);
+  return out;
+}
+
+async function canvasToJpegBlob300Dpi(canvas, quality = 0.95) {
+  const rawBlob = await new Promise((resolve, reject) => {
+    canvas.toBlob(b => (b ? resolve(b) : reject(Error('JPEG export failed'))), 'image/jpeg', quality);
+  });
+  const buf = await rawBlob.arrayBuffer();
+  const patched = injectJpegDpiBuffer(buf, 300);
+  return new Blob([patched], { type: 'image/jpeg' });
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { colorDist, hexToRgb, injectJpegDpiBuffer };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'id-photo-crop.language';
+const PREFS_KEY = 'id-photo-crop.prefs';
+const PREFS_SCHEMA = 1;
+const PUBLIC_URL = 'https://peterkuo.github.io/id-photo-crop/';
+
+// Exposed for site.js canApplyUpdate()
+let hasUserPhoto = false;
+
+// Crash escape banner (defensive front-end)
+function showCrashBanner() {
+  const banner = el('crashBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', showCrashBanner);
+window.addEventListener('unhandledrejection', showCrashBanner);
+const crashResetBtn = el('crashReset');
+if (crashResetBtn) {
+  crashResetBtn.onclick = () => {
+    try {
+      localStorage.removeItem('archive:id-photo-crop:v001:' + PREFS_KEY);
+      localStorage.removeItem('archive:id-photo-crop:v001:' + LANG_KEY);
+    } catch {}
+    const banner = el('crashBanner');
+    if (banner) banner.hidden = true;
+    state.specId = 'tw-2in-head';
+    state.bgColor = 'original';
+    state.brightness = 0;
+    state.contrast = 0;
+    state.warmth = 0;
+    loadSamplePhoto();
+    translate();
+  };
+}
+
+// Safe browser storage wrapper with schemaVersion
+function loadPrefs() {
+  const defaults = { schemaVersion: PREFS_SCHEMA, specId: 'tw-2in-head', showGuides: true, showCutLines: true, gapMm: 2 };
+  try {
+    const raw = localStorage.getItem('archive:id-photo-crop:v001:' + PREFS_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== PREFS_SCHEMA) return defaults;
+    return {
+      schemaVersion: PREFS_SCHEMA,
+      specId: PHOTO_SPECS.some(s => s.id === parsed.specId) ? parsed.specId : defaults.specId,
+      showGuides: typeof parsed.showGuides === 'boolean' ? parsed.showGuides : true,
+      showCutLines: typeof parsed.showCutLines === 'boolean' ? parsed.showCutLines : true,
+      gapMm: [0, 1, 2].includes(Number(parsed.gapMm)) ? Number(parsed.gapMm) : 2
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePrefs(prefs) {
+  try {
+    localStorage.setItem('archive:id-photo-crop:v001:' + PREFS_KEY, JSON.stringify({ ...prefs, schemaVersion: PREFS_SCHEMA }));
+  } catch {}
+}
+
+// Language setup
+const languageSelect = el('language');
+const dialog = document.querySelector('dialog');
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:id-photo-crop:v001:' + LANG_KEY)); } catch {}
+el('version').textContent = RELEASE;
+
+languageSelect.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  languageSelect.add(new Option(text.name, code));
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key) {
+  const dict = messages[currentLang()] || messages.en;
+  return dict[key] ?? messages.en[key] ?? key;
+}
+
+// Editor state
+const prefs = loadPrefs();
+const state = {
+  specId: prefs.specId,
+  view: 'crop', // 'crop' | 'sheet'
+  mobileTab: 'spec',
+  showGuides: prefs.showGuides,
+  showCutLines: prefs.showCutLines,
+  gapMm: prefs.gapMm,
+  zoom: 1,
+  panX: 0,      // normalized offset in crop canvas pixels
+  panY: 0,
+  quarterTurns: 0, // 0, 1, 2, 3
+  tiltDeg: 0,
+  flipX: false,
+  bgColor: 'original', // 'original' | '#ffffff' | '#438edb' | '#d9383a'
+  seedRgb: null,
+  tolerance: 28,
+  feather: 12,
+  brightness: 0,
+  contrast: 0,
+  warmth: 0,
+  sampling: false
+};
+
+// Offscreen image pipeline canvases
+let originalSourceCanvas = null; // Original decoded photo (max 1600px side)
+let rawRotatedCanvas = null;     // After 90° quarter turns
+let bgProcessedCanvas = null;    // After lightweight flood-fill BG replacement (max 1000px side)
+let bgDirty = true;
+const cleanCropCanvas = document.createElement('canvas'); // Clean exported photo without guides
+
+const cropCanvas = el('cropCanvas');
+const cropCtx = cropCanvas.getContext('2d');
+const sheetCanvas = el('sheetCanvas');
+
+let toastTimer = null;
+function showToast(msg) {
+  const node = el('toast');
+  if (!node) return;
+  node.textContent = msg;
+  node.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+}
+
+function getSpec() {
+  return getSpecById(state.specId);
+}
+
+function getLayout() {
+  return computeSheetLayout(getSpec(), state.gapMm);
+}
+
+function fmt(template, vars) {
+  return String(template).replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : ''));
+}
+
+function rebuildRotatedCanvas() {
+  if (!originalSourceCanvas) return;
+  const turns = ((state.quarterTurns % 4) + 4) % 4;
+  const swap = turns % 2 === 1;
+  const sw = originalSourceCanvas.width;
+  const sh = originalSourceCanvas.height;
+  const dw = swap ? sh : sw;
+  const dh = swap ? sw : sh;
+  const canvas = document.createElement('canvas');
+  canvas.width = dw;
+  canvas.height = dh;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(dw / 2, dh / 2);
+  ctx.rotate((turns * Math.PI) / 2);
+  ctx.drawImage(originalSourceCanvas, -sw / 2, -sh / 2);
+  rawRotatedCanvas = canvas;
+  bgDirty = true;
+}
+
+function ensureBgCanvas() {
+  if (!rawRotatedCanvas) return null;
+  if (state.bgColor === 'original') {
+    bgProcessedCanvas = rawRotatedCanvas;
+    bgDirty = false;
+    return bgProcessedCanvas;
+  }
+  if (!bgDirty && bgProcessedCanvas) return bgProcessedCanvas;
+
+  // Cap flood-fill working canvas at 1000px longest side to stay fast and memory-safe on phones.
+  const maxSide = 1000;
+  const sw = rawRotatedCanvas.width;
+  const sh = rawRotatedCanvas.height;
+  const scale = Math.min(1, maxSide / Math.max(sw, sh));
+  const work = document.createElement('canvas');
+  work.width = Math.max(1, Math.round(sw * scale));
+  work.height = Math.max(1, Math.round(sh * scale));
+  work.getContext('2d').drawImage(rawRotatedCanvas, 0, 0, work.width, work.height);
+
+  bgProcessedCanvas = createBackgroundReplacedCanvas(
+    work,
+    state.bgColor,
+    state.seedRgb,
+    state.tolerance,
+    state.feather
+  );
+  bgDirty = false;
+  return bgProcessedCanvas;
+}
+
+// Compute cover scale so photo fills the crop frame at zoom=1.
+function getBaseScale(srcW, srcH, dstW, dstH) {
+  return Math.max(dstW / srcW, dstH / srcH);
+}
+
+function resetTransformForSpec() {
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  state.tiltDeg = 0;
+  // Fit procedural sample portrait accurately inside each spec's official head guides.
+  if (!hasUserPhoto) {
+    const spec = getSpec();
+    if (spec.id === 'tw-2in-head' || spec.id === 'schengen') {
+      state.zoom = 1.48;
+      state.panY = 122;
+    } else if (spec.id === 'jp-visa') {
+      state.zoom = 1.42;
+      state.panY = 112;
+    } else if (spec.id === 'tw-1in') {
+      state.zoom = 1.26;
+      state.panY = 68;
+    } else if (spec.id === 'us-visa') {
+      state.zoom = 1.15;
+      state.panY = 44;
+    } else if (spec.id === 'tw-2in-half') {
+      state.zoom = 1.12;
+      state.panY = 38;
+    }
+  }
+  el('zoomSlider').value = String(state.zoom);
+  el('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
+  el('tiltSlider').value = String(state.tiltDeg);
+  el('tiltReadout').textContent = state.tiltDeg + '°';
+}
+
+function renderCleanCrop() {
+  const spec = getSpec();
+  const sourceImg = ensureBgCanvas();
+  if (!sourceImg) return;
+  cleanCropCanvas.width = spec.widthPx;
+  cleanCropCanvas.height = spec.heightPx;
+  const ctx = cleanCropCanvas.getContext('2d');
+
+  // Fill with chosen background color (or white) behind rotated/panned edges
+  ctx.fillStyle = state.bgColor === 'original' ? '#f0f0f0' : state.bgColor;
+  ctx.fillRect(0, 0, spec.widthPx, spec.heightPx);
+
+  const baseScale = getBaseScale(sourceImg.width, sourceImg.height, spec.widthPx, spec.heightPx);
+  const drawScale = baseScale * state.zoom;
+
+  ctx.save();
+  ctx.translate(spec.widthPx / 2 + state.panX, spec.heightPx / 2 + state.panY);
+  if (state.flipX) ctx.scale(-1, 1);
+  if (state.tiltDeg) ctx.rotate((state.tiltDeg * Math.PI) / 180);
+  ctx.drawImage(
+    sourceImg,
+    (-sourceImg.width * drawScale) / 2,
+    (-sourceImg.height * drawScale) / 2,
+    sourceImg.width * drawScale,
+    sourceImg.height * drawScale
+  );
+  ctx.restore();
+
+  applyToneToCanvas(cleanCropCanvas, state.brightness, state.contrast, state.warmth);
+}
+
+function drawHeadGuides(ctx, spec) {
+  const w = spec.widthPx;
+  const h = spec.heightPx;
+  const cx = w / 2;
+
+  const topTargetY = h * spec.topTargetRatio;
+  const headH = h * spec.headTargetRatio;
+  const chinTargetY = topTargetY + headH;
+  const ovalRx = headH * 0.36;
+  const ovalRy = headH * 0.5;
+  const ovalCy = topTargetY + ovalRy;
+
+  const minTopY = (spec.topMinMm / spec.heightMm) * h;
+  const maxTopY = (spec.topMaxMm / spec.heightMm) * h;
+  const minHeadH = (spec.headMinMm / spec.heightMm) * h;
+  const maxHeadH = (spec.headMaxMm / spec.heightMm) * h;
+
+  ctx.save();
+
+  // Subtle green allowed crown band
+  ctx.fillStyle = 'rgba(31, 122, 97, 0.14)';
+  ctx.fillRect(0, minTopY, w, Math.max(2, maxTopY - minTopY));
+
+  // Subtle green chin band corresponding to min/max head height from target crown
+  const chinBandTop = topTargetY + minHeadH;
+  const chinBandBot = Math.min(h - 2, topTargetY + maxHeadH);
+  ctx.fillRect(0, chinBandTop, w, Math.max(2, chinBandBot - chinBandTop));
+
+  // Vertical centerline
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(cx, 0);
+  ctx.lineTo(cx, h);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(31, 122, 97, 0.8)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Eye line (plus US eye-band if applicable)
+  if (spec.eyeFromBottomMin && spec.eyeFromBottomMax) {
+    const bandTop = h * (1 - spec.eyeFromBottomMax);
+    const bandBot = h * (1 - spec.eyeFromBottomMin);
+    ctx.fillStyle = 'rgba(36, 94, 75, 0.11)';
+    ctx.fillRect(0, bandTop, w, bandBot - bandTop);
+  }
+  const eyeY = h * spec.eyeLineRatio;
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.08, eyeY);
+  ctx.lineTo(w * 0.92, eyeY);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(31, 122, 97, 0.85)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Target head oval
+  ctx.setLineDash([7, 5]);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.ellipse(cx, ovalCy, ovalRx, ovalRy, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(24, 118, 92, 0.95)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Top crown & bottom chin solid anchor ticks
+  ctx.setLineDash([]);
+  for (const y of [topTargetY, chinTargetY]) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - ovalRx * 0.55, y);
+    ctx.lineTo(cx + ovalRx * 0.55, y);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(24, 118, 92, 0.95)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+let renderPending = false;
+function scheduleRender() {
+  if (renderPending) return;
+  renderPending = true;
+  requestAnimationFrame(() => {
+    renderPending = false;
+    renderAll();
+  });
+}
+
+function renderAll() {
+  const spec = getSpec();
+  const layout = getLayout();
+  renderCleanCrop();
+
+  cropCanvas.width = spec.widthPx;
+  cropCanvas.height = spec.heightPx;
+  cropCtx.drawImage(cleanCropCanvas, 0, 0);
+  if (state.showGuides) {
+    drawHeadGuides(cropCtx, spec);
+  }
+
+  renderPrintSheet(sheetCanvas, cleanCropCanvas, spec, layout, { showCutLines: state.showCutLines });
+  updateViewVisibility();
+  updateMetadataUI();
+}
+
+function updateViewVisibility() {
+  const isCrop = state.view === 'crop';
+  cropCanvas.hidden = !isCrop;
+  sheetCanvas.hidden = isCrop;
+  el('viewCrop').classList.toggle('active', isCrop);
+  el('viewCrop').setAttribute('aria-selected', String(isCrop));
+  el('viewSheet').classList.toggle('active', !isCrop);
+  el('viewSheet').setAttribute('aria-selected', String(!isCrop));
+  el('guideToggleWrap').hidden = !isCrop;
+  el('cropControls').hidden = !isCrop;
+  el('sampleBadge').hidden = hasUserPhoto || !isCrop;
+  el('eyedropperHint').hidden = !state.sampling || !isCrop;
+  cropCanvas.classList.toggle('sampling', state.sampling);
+  el('useSampleBtn').hidden = !hasUserPhoto;
+}
+
+function updateMetadataUI() {
+  const spec = getSpec();
+  const layout = getLayout();
+  const mmText = `${spec.widthMm}×${spec.heightMm} mm`;
+  const pxText = `${spec.widthPx}×${spec.heightPx}`;
+  el('stageMeta').textContent = fmt(t('stageMetaFmt'), { mm: mmText, px: pxText, count: layout.count });
+  el('detailSize').textContent = `${mmText} (${pxText} px)`;
+  el('detailHead').textContent = `${spec.headMinMm}–${spec.headMaxMm} mm`;
+  el('detailMargin').textContent = `${spec.topMinMm}–${spec.topMaxMm} mm`;
+  el('detailSheetCount').textContent = fmt(t('pcsUnit'), { count: layout.count });
+  el('exportSummary').textContent = fmt(t('sheetSummaryFmt'), {
+    count: layout.count, cols: layout.cols, rows: layout.rows, w: layout.sheetW, h: layout.sheetH
+  });
+
+  const notes = [t(spec.noteKey)];
+  if (layout.tightEdge) notes.push(t('sheetTightNote'));
+  el('stageNote').textContent = notes.join(' ');
+}
+
+function populateSpecControls() {
+  const select = el('specSelect');
+  const pills = el('specPills');
+  select.innerHTML = '';
+  pills.innerHTML = '';
+
+  for (const spec of PHOTO_SPECS) {
+    const opt = new Option(t(spec.labelKey), spec.id);
+    select.add(opt);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'spec-pill' + (spec.id === state.specId ? ' active' : '');
+    btn.dataset.specId = spec.id;
+    const title = document.createElement('strong');
+    title.textContent = t(spec.shortKey);
+    const sub = document.createElement('small');
+    sub.textContent = `${spec.widthMm}×${spec.heightMm}`;
+    btn.append(title, sub);
+    btn.onclick = () => selectSpec(spec.id);
+    pills.append(btn);
+  }
+  select.value = state.specId;
+}
+
+function selectSpec(id) {
+  if (!PHOTO_SPECS.some(s => s.id === id)) return;
+  const spec = getSpecById(id);
+  state.specId = id;
+  prefs.specId = id;
+  // Auto-switch to 0 mm gap for US 2x2" so 6 exact 600x600px photos fit on 1800x1200px instead of 2.
+  if (spec.id === 'us-visa' && computeSheetLayout(spec, state.gapMm).count < 6) {
+    state.gapMm = 0;
+    prefs.gapMm = 0;
+    el('gapSelect').value = '0';
+  } else if (spec.id !== 'us-visa' && state.gapMm === 0 && computeSheetLayout(spec, 2).count === computeSheetLayout(spec, 0).count) {
+    state.gapMm = 2;
+    prefs.gapMm = 2;
+    el('gapSelect').value = '2';
+  }
+  savePrefs(prefs);
+  el('specSelect').value = id;
+  for (const btn of document.querySelectorAll('.spec-pill')) {
+    btn.classList.toggle('active', btn.dataset.specId === id);
+  }
+  resetTransformForSpec();
+  scheduleRender();
+}
+
+function setMobileTab(tab) {
+  state.mobileTab = tab;
+  for (const btn of document.querySelectorAll('.tab-btn')) {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  for (const panel of document.querySelectorAll('.panel-card')) {
+    panel.classList.toggle('mobile-active', panel.dataset.panel === tab);
+  }
+}
+
+function updateBgUi() {
+  const isOrig = state.bgColor === 'original';
+  el('toleranceWrap').hidden = isOrig;
+  el('featherWrap').hidden = isOrig;
+  for (const sw of document.querySelectorAll('.swatch')) {
+    const active = sw.dataset.bg === state.bgColor;
+    sw.classList.toggle('active', active);
+    sw.setAttribute('aria-pressed', String(active));
+  }
+  el('sampleBgBtn').setAttribute('aria-pressed', String(state.sampling));
+}
+
+function translate() {
+  const code = currentLang();
+  const dict = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = dict.appTitle;
+
+  languageSelect.options[0].textContent = dict.auto;
+  languageSelect.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', dict[id]);
+  }
+  el('zoomSlider').setAttribute('aria-label', dict.zoomLabel);
+  el('rotateLeft').setAttribute('aria-label', dict.rotateLeftLabel);
+  el('gapSelect').setAttribute('aria-label', dict.sheetGapLabel);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    node.textContent = dict[node.dataset.text] ?? messages.en[node.dataset.text] ?? '';
+  }
+  populateSpecControls();
+  updateMetadataUI();
+}
+
+languageSelect.onchange = () => {
+  choice = matchLanguage(languageSelect.value);
+  try {
+    if (choice) localStorage.setItem('archive:id-photo-crop:v001:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:id-photo-crop:v001:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// Load user image safely with EXIF orientation & OOM cap
+async function loadPhotoFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast(t('invalidFile'));
+    return;
+  }
+  try {
+    let drawable;
+    if (typeof createImageBitmap === 'function') {
+      drawable = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } else {
+      const objUrl = URL.createObjectURL(file);
+      drawable = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(objUrl); resolve(img); };
+        img.onerror = err => { URL.revokeObjectURL(objUrl); reject(err); };
+        img.setAttribute('src', objUrl);
+      });
+    }
+    const maxDim = 1600;
+    const sw = drawable.width;
+    const sh = drawable.height;
+    const scale = Math.min(1, maxDim / Math.max(sw, sh));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
+    canvas.getContext('2d').drawImage(drawable, 0, 0, canvas.width, canvas.height);
+    if (typeof drawable.close === 'function') drawable.close();
+
+    originalSourceCanvas = canvas;
+    hasUserPhoto = true;
+    state.quarterTurns = 0;
+    state.flipX = false;
+    state.seedRgb = null;
+    state.sampling = false;
+    el('flipX').setAttribute('aria-pressed', 'false');
+    rebuildRotatedCanvas();
+    resetTransformForSpec();
+    state.view = 'crop';
+    updateBgUi();
+    scheduleRender();
+    showToast(t('photoLoaded'));
+  } catch {
+    showToast(t('loadFailed'));
+  }
+}
+
+function loadSamplePhoto() {
+  originalSourceCanvas = createSamplePortrait();
+  hasUserPhoto = false;
+  state.quarterTurns = 0;
+  state.flipX = false;
+  state.seedRgb = null;
+  state.sampling = false;
+  el('flipX').setAttribute('aria-pressed', 'false');
+  rebuildRotatedCanvas();
+  resetTransformForSpec();
+  updateBgUi();
+  scheduleRender();
+}
+
+// Export download helper
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+async function exportSheet() {
+  try {
+    const spec = getSpec();
+    const layout = getLayout();
+    renderCleanCrop();
+    renderPrintSheet(sheetCanvas, cleanCropCanvas, spec, layout, { showCutLines: state.showCutLines });
+    const blob = await canvasToJpegBlob300Dpi(sheetCanvas, 0.95);
+    triggerDownload(blob, `id-photo-4x6-${spec.id}-${layout.count}up-300dpi.jpg`);
+    showToast(fmt(t('exportedSheet'), { count: layout.count }));
+  } catch {
+    showToast(t('exportFailed'));
+  }
+}
+
+async function exportSingle() {
+  try {
+    const spec = getSpec();
+    renderCleanCrop();
+    const blob = await canvasToJpegBlob300Dpi(cleanCropCanvas, 0.95);
+    triggerDownload(blob, `id-photo-${spec.id}-${spec.widthPx}x${spec.heightPx}-300dpi.jpg`);
+    showToast(fmt(t('exportedSingle'), { px: `${spec.widthPx}×${spec.heightPx}` }));
+  } catch {
+    showToast(t('exportFailed'));
+  }
+}
+
+// Bind UI events
+el('help').onclick = () => dialog.showModal();
+el('specSelect').onchange = e => selectSpec(e.target.value);
+el('viewCrop').onclick = () => { state.view = 'crop'; updateViewVisibility(); };
+el('viewSheet').onclick = () => { state.view = 'sheet'; state.sampling = false; updateBgUi(); scheduleRender(); };
+el('showGuides').checked = state.showGuides;
+el('showGuides').onchange = e => {
+  state.showGuides = e.target.checked;
+  prefs.showGuides = state.showGuides;
+  savePrefs(prefs);
+  scheduleRender();
+};
+el('showCutLines').checked = state.showCutLines;
+el('showCutLines').onchange = e => {
+  state.showCutLines = e.target.checked;
+  prefs.showCutLines = state.showCutLines;
+  savePrefs(prefs);
+  scheduleRender();
+};
+el('gapSelect').value = String(state.gapMm);
+el('gapSelect').onchange = e => {
+  state.gapMm = Number(e.target.value);
+  prefs.gapMm = state.gapMm;
+  savePrefs(prefs);
+  scheduleRender();
+};
+
+const openFilePicker = () => el('fileInput').click();
+el('uploadBtn').onclick = openFilePicker;
+el('mobileUploadBtn').onclick = openFilePicker;
+el('fileInput').onchange = e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (file) loadPhotoFile(file);
+};
+el('useSampleBtn').onclick = () => {
+  loadSamplePhoto();
+  showToast(t('sampleLoaded'));
+};
+
+el('exportSheetBtn').onclick = exportSheet;
+el('mobileExportBtn').onclick = exportSheet;
+el('exportSingleBtn').onclick = exportSingle;
+
+function setZoom(next) {
+  state.zoom = Math.max(0.5, Math.min(4, Number(next) || 1));
+  el('zoomSlider').value = String(state.zoom);
+  el('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
+  scheduleRender();
+}
+el('zoomSlider').oninput = e => setZoom(e.target.value);
+el('zoomIn').onclick = () => setZoom(state.zoom + 0.12);
+el('zoomOut').onclick = () => setZoom(state.zoom - 0.12);
+
+el('tiltSlider').oninput = e => {
+  state.tiltDeg = Number(e.target.value) || 0;
+  el('tiltReadout').textContent = state.tiltDeg + '°';
+  scheduleRender();
+};
+el('rotateLeft').onclick = () => {
+  state.quarterTurns = (state.quarterTurns + 3) % 4;
+  rebuildRotatedCanvas();
+  scheduleRender();
+};
+el('flipX').onclick = () => {
+  state.flipX = !state.flipX;
+  el('flipX').setAttribute('aria-pressed', String(state.flipX));
+  scheduleRender();
+};
+el('centerPhoto').onclick = () => {
+  state.panX = 0;
+  state.panY = 0;
+  state.tiltDeg = 0;
+  state.zoom = 1;
+  el('zoomSlider').value = '1';
+  el('zoomReadout').textContent = '100%';
+  el('tiltSlider').value = '0';
+  el('tiltReadout').textContent = '0°';
+  scheduleRender();
+};
+
+// Background swatches & sliders
+for (const sw of document.querySelectorAll('.swatch')) {
+  sw.onclick = () => {
+    state.bgColor = sw.dataset.bg;
+    bgDirty = true;
+    state.sampling = false;
+    updateBgUi();
+    updateViewVisibility();
+    scheduleRender();
+  };
+}
+el('sampleBgBtn').onclick = () => {
+  state.sampling = !state.sampling;
+  if (state.sampling) state.view = 'crop';
+  updateBgUi();
+  updateViewVisibility();
+};
+el('toleranceSlider').oninput = e => {
+  state.tolerance = Number(e.target.value);
+  el('toleranceReadout').textContent = String(state.tolerance);
+  bgDirty = true;
+  scheduleRender();
+};
+el('featherSlider').oninput = e => {
+  state.feather = Number(e.target.value);
+  el('featherReadout').textContent = String(state.feather);
+  bgDirty = true;
+  scheduleRender();
+};
+
+// Light & tone sliders
+function bindTone(sliderId, readoutId, field) {
+  el(sliderId).oninput = e => {
+    state[field] = Number(e.target.value);
+    el(readoutId).textContent = (state[field] > 0 ? '+' : '') + state[field];
+    scheduleRender();
+  };
+}
+bindTone('brightnessSlider', 'brightnessReadout', 'brightness');
+bindTone('contrastSlider', 'contrastReadout', 'contrast');
+bindTone('warmthSlider', 'warmthReadout', 'warmth');
+
+el('resetToneBtn').onclick = () => {
+  state.brightness = 0;
+  state.contrast = 0;
+  state.warmth = 0;
+  for (const [s, r] of [['brightnessSlider', 'brightnessReadout'], ['contrastSlider', 'contrastReadout'], ['warmthSlider', 'warmthReadout']]) {
+    el(s).value = '0';
+    el(r).textContent = '0';
+  }
+  scheduleRender();
+  showToast(t('toneReset'));
+};
+
+// Mobile section tabs
+for (const btn of document.querySelectorAll('.tab-btn')) {
+  btn.onclick = () => setMobileTab(btn.dataset.tab);
+}
+
+// Share tool link (R053: inside Help dialog top)
+el('shareTool').onclick = async () => {
+  const shareUrl = location.protocol === 'https:' && location.hostname === 'peterkuo.github.io'
+    ? location.origin + '/id-photo-crop/'
+    : PUBLIC_URL;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t('appTitle'), url: shareUrl });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast(t('copiedShare'));
+  } catch {
+    showToast(shareUrl);
+  }
+};
+
+// Pointer drag, pinch zoom, and eyedropper background picking on crop canvas
+const activePointers = new Map();
+let lastPinchDist = null;
+
+function sampleColorAtCanvasEvent(e) {
+  if (!rawRotatedCanvas) return;
+  const rect = cropCanvas.getBoundingClientRect();
+  const cx = ((e.clientX - rect.left) / rect.width) * cropCanvas.width;
+  const cy = ((e.clientY - rect.top) / rect.height) * cropCanvas.height;
+  // Temporarily render rawRotatedCanvas with current transform to sample the true unreplaced color
+  const probe = document.createElement('canvas');
+  probe.width = cropCanvas.width;
+  probe.height = cropCanvas.height;
+  const pCtx = probe.getContext('2d');
+  const baseScale = getBaseScale(rawRotatedCanvas.width, rawRotatedCanvas.height, probe.width, probe.height);
+  const drawScale = baseScale * state.zoom;
+  pCtx.translate(probe.width / 2 + state.panX, probe.height / 2 + state.panY);
+  if (state.flipX) pCtx.scale(-1, 1);
+  if (state.tiltDeg) pCtx.rotate((state.tiltDeg * Math.PI) / 180);
+  pCtx.drawImage(rawRotatedCanvas, (-rawRotatedCanvas.width * drawScale) / 2, (-rawRotatedCanvas.height * drawScale) / 2, rawRotatedCanvas.width * drawScale, rawRotatedCanvas.height * drawScale);
+  const px = pCtx.getImageData(Math.max(0, Math.min(probe.width - 1, Math.round(cx))), Math.max(0, Math.min(probe.height - 1, Math.round(cy))), 1, 1).data;
+  state.seedRgb = [px[0], px[1], px[2]];
+  state.sampling = false;
+  if (state.bgColor === 'original') state.bgColor = '#ffffff';
+  bgDirty = true;
+  updateBgUi();
+  updateViewVisibility();
+  scheduleRender();
+  showToast(t('colorPicked'));
+}
+
+cropCanvas.addEventListener('pointerdown', e => {
+  if (state.sampling) {
+    sampleColorAtCanvasEvent(e);
+    return;
+  }
+  cropCanvas.setPointerCapture(e.pointerId);
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  cropCanvas.classList.add('dragging');
+  if (activePointers.size === 2) {
+    const pts = [...activePointers.values()];
+    lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  }
+});
+
+cropCanvas.addEventListener('pointermove', e => {
+  if (!activePointers.has(e.pointerId)) return;
+  const prev = activePointers.get(e.pointerId);
+  const curr = { x: e.clientX, y: e.clientY };
+  activePointers.set(e.pointerId, curr);
+
+  if (activePointers.size === 1) {
+    const rect = cropCanvas.getBoundingClientRect();
+    const scaleX = cropCanvas.width / Math.max(1, rect.width);
+    const scaleY = cropCanvas.height / Math.max(1, rect.height);
+    state.panX += (curr.x - prev.x) * scaleX;
+    state.panY += (curr.y - prev.y) * scaleY;
+    scheduleRender();
+  } else if (activePointers.size === 2) {
+    const pts = [...activePointers.values()];
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    if (lastPinchDist && dist > 10) {
+      setZoom(state.zoom * (dist / lastPinchDist));
+    }
+    lastPinchDist = dist;
+  }
+});
+
+function endPointer(e) {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) lastPinchDist = null;
+  if (activePointers.size === 0) cropCanvas.classList.remove('dragging');
+}
+cropCanvas.addEventListener('pointerup', endPointer);
+cropCanvas.addEventListener('pointercancel', endPointer);
+
+cropCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  setZoom(state.zoom + (e.deltaY < 0 ? 0.08 : -0.08));
+}, { passive: false });
+
+cropCanvas.addEventListener('dblclick', () => el('centerPhoto').click());
+
+// Drag & drop photo onto canvas frame
+const frame = el('canvasFrame');
+const dropOverlay = el('dropOverlay');
+frame.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropOverlay.hidden = false;
+});
+frame.addEventListener('dragleave', e => {
+  if (!frame.contains(e.relatedTarget)) dropOverlay.hidden = true;
+});
+frame.addEventListener('drop', e => {
+  e.preventDefault();
+  dropOverlay.hidden = true;
+  const file = e.dataTransfer?.files?.[0];
+  if (file) loadPhotoFile(file);
+});
+
+// Clipboard paste support (desktop convenience)
+document.addEventListener('paste', e => {
+  const items = e.clipboardData?.items || [];
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) { loadPhotoFile(file); break; }
+    }
+  }
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.sampling) {
+    state.sampling = false;
+    updateBgUi();
+    updateViewVisibility();
+    return;
+  }
+  if (dialog.open) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (e.key === '?') {
+    dialog.showModal();
+    return;
+  }
+  const step = e.shiftKey ? 12 : 3;
+  if (e.key === 'ArrowLeft') { state.panX -= step; e.preventDefault(); scheduleRender(); }
+  else if (e.key === 'ArrowRight') { state.panX += step; e.preventDefault(); scheduleRender(); }
+  else if (e.key === 'ArrowUp') { state.panY -= step; e.preventDefault(); scheduleRender(); }
+  else if (e.key === 'ArrowDown') { state.panY += step; e.preventDefault(); scheduleRender(); }
+  else if (e.key === '+' || e.key === '=') { setZoom(state.zoom + 0.08); e.preventDefault(); }
+  else if (e.key === '-') { setZoom(state.zoom - 0.08); e.preventDefault(); }
+});
+
+// Boot
+setMobileTab('spec');
+updateBgUi();
+translate();
+loadSamplePhoto();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'id-photo-crop-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
