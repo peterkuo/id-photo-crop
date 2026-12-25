@@ -1,0 +1,23 @@
+{
+  "name": "ID Photo Crop",
+  "short_name": "ID Photo Crop",
+  "description": "Crop passport and visa photos to official millimeter specs with head guides and export 300 DPI 4x6 print sheets locally.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f2eb",
+  "theme_color": "#f4f2eb",
+  "icons": [
+    {
+      "src": "./icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

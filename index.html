@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2eb">
+  <meta name="apple-mobile-web-app-title" content="ID Photo Crop">
+  <meta name="application-name" content="ID Photo Crop">
+  <meta name="description" content="Crop passport, visa, and ID photos to exact millimeter sizes with head-ratio guides, light adjustment, solid background replacement, and 300 DPI 4×6 print sheets. 100% offline, zero uploads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ID Photo Crop">
+  <meta property="og:description" content="Exact ID photo cropping with head guides and 300 DPI 4×6 print sheet export. 100% local in your browser — photos never leave your device.">
+  <meta property="og:url" content="https://peterkuo.github.io/id-photo-crop/">
+  <title>ID Photo Crop</title>
+  <!-- web:head -->
+  <link rel="canonical" href="https://peterkuo.github.io/id-photo-crop/">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./specs.js"></script>
+  <script defer src="./image-ops.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="crashBanner" class="crash-banner" role="alert" hidden>
+    <span data-text="crashMessage">Something went wrong. Reset settings or reload to recover.</span>
+    <button id="crashReset" type="button" data-text="crashAction">Reset &amp; reload</button>
+  </div>
+
+  <main class="workspace">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong class="app-title" id="appTitle" data-text="appTitle">ID Photo Crop</strong>
+        <span class="release" dir="ltr"><small id="version"></small><span class="beta-tag">Beta</span><span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-chip" id="privacyChip" data-text="privacyBadge" hidden>Local only</span>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="studio">
+      <!-- Primary visual stage -->
+      <section class="stage-column" aria-label="Editor stage">
+        <div class="stage-toolbar">
+          <div class="view-switch" role="tablist" aria-label="Preview mode">
+            <button id="viewCrop" type="button" role="tab" aria-selected="true" class="active" data-text="viewCrop">Crop photo</button>
+            <button id="viewSheet" type="button" role="tab" aria-selected="false" data-text="viewSheet">4×6 sheet</button>
+          </div>
+          <label class="toggle-chip" id="guideToggleWrap">
+            <input id="showGuides" type="checkbox" checked>
+            <span data-text="showGuides">Guides</span>
+          </label>
+          <span class="spec-summary" id="stageMeta" dir="ltr">35×45 mm</span>
+        </div>
+
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="cropCanvas" width="413" height="531" aria-label="ID photo crop canvas"></canvas>
+          <canvas id="sheetCanvas" width="1800" height="1200" hidden aria-label="4 by 6 inch print sheet preview"></canvas>
+          <span id="sampleBadge" class="sample-badge" data-text="sampleBadge">Sample image · Upload yours</span>
+          <span id="eyedropperHint" class="eyedropper-hint" data-text="eyedropperHint" hidden>Tap background to sample</span>
+          <div id="dropOverlay" class="drop-overlay" hidden>
+            <span data-text="dropHint">Drop photo here</span>
+          </div>
+        </div>
+
+        <div class="quick-bar" id="cropControls">
+          <div class="control-group zoom-group">
+            <button id="zoomOut" type="button" class="icon-btn" aria-label="Zoom out">−</button>
+            <input id="zoomSlider" type="range" min="0.5" max="4" step="0.01" value="1" aria-label="Zoom">
+            <button id="zoomIn" type="button" class="icon-btn" aria-label="Zoom in">+</button>
+            <output id="zoomReadout" class="num" dir="ltr">100%</output>
+          </div>
+          <div class="control-group">
+            <button id="rotateLeft" type="button" class="tool-btn" aria-label="Rotate 90° left" title="Rotate 90°">↺</button>
+            <button id="flipX" type="button" class="tool-btn" aria-pressed="false" data-text="flip">Flip</button>
+            <button id="centerPhoto" type="button" class="tool-btn" data-text="recenter">Center</button>
+          </div>
+        </div>
+
+        <div class="mobile-cta-row">
+          <button id="mobileUploadBtn" type="button" class="btn secondary" data-text="uploadPhoto">Choose photo</button>
+          <button id="mobileExportBtn" type="button" class="btn primary" data-text="exportSheetShort">Download 4×6</button>
+        </div>
+
+        <div class="stage-note" id="stageNote"></div>
+      </section>
+
+      <!-- Control panel (side column on desktop, tabbed drawer on mobile) -->
+      <aside class="panel-column" aria-label="Photo controls">
+        <div class="mobile-tabs" role="tablist" aria-label="Tool sections">
+          <button type="button" class="tab-btn active" role="tab" data-tab="spec" aria-selected="true" data-text="tabSpec">Size</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="bg" aria-selected="false" data-text="tabBg">BG</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="tone" aria-selected="false" data-text="tabTone">Light</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="export" aria-selected="false" data-text="tabExport">Print</button>
+        </div>
+
+        <section class="panel-card" data-panel="spec">
+          <div class="card-head">
+            <h2 data-text="photoAndSpec">Photo &amp; Size</h2>
+          </div>
+          <div class="upload-row">
+            <input id="fileInput" type="file" accept="image/*" hidden>
+            <button id="uploadBtn" type="button" class="btn primary-soft" data-text="uploadPhoto">Choose photo</button>
+            <button id="useSampleBtn" type="button" class="btn ghost" data-text="useSample" hidden>Sample</button>
+          </div>
+          <p class="hint-line" data-text="privacyInline">Processed locally in your browser — zero uploads.</p>
+
+          <label class="field-label" for="specSelect" data-text="specLabel">Standard size</label>
+          <select id="specSelect" class="full-select"></select>
+          <div class="spec-grid" id="specPills" role="group" aria-label="Quick sizes"></div>
+
+          <div class="spec-card" id="specDetails">
+            <div class="spec-detail-row"><span data-text="sizeLabel">Size</span><strong id="detailSize" class="num" dir="ltr"></strong></div>
+            <div class="spec-detail-row"><span data-text="headLabel">Head height</span><strong id="detailHead" class="num" dir="ltr"></strong></div>
+            <div class="spec-detail-row"><span data-text="marginLabel">Top margin</span><strong id="detailMargin" class="num" dir="ltr"></strong></div>
+            <div class="spec-detail-row"><span data-text="sheetCountLabel">Per 4×6 sheet</span><strong id="detailSheetCount" class="num" dir="ltr"></strong></div>
+          </div>
+
+          <div class="slider-row tilt-row">
+            <div class="slider-head">
+              <label for="tiltSlider" data-text="straighten">Straighten</label>
+              <output id="tiltReadout" class="num" dir="ltr">0°</output>
+            </div>
+            <input id="tiltSlider" type="range" min="-15" max="15" step="0.5" value="0">
+          </div>
+        </section>
+
+        <section class="panel-card" data-panel="bg">
+          <div class="card-head">
+            <h2 data-text="bgTitle">Background</h2>
+            <button id="sampleBgBtn" type="button" class="link-btn" aria-pressed="false" data-text="pickColor">Pick color</button>
+          </div>
+          <div class="swatch-row" role="radiogroup" aria-label="Background color">
+            <button type="button" class="swatch active" data-bg="original" aria-pressed="true">
+              <span class="dot dot-original" aria-hidden="true"></span>
+              <span data-text="bgOriginal">Original</span>
+            </button>
+            <button type="button" class="swatch" data-bg="#ffffff" aria-pressed="false">
+              <span class="dot dot-white" aria-hidden="true"></span>
+              <span data-text="bgWhite">White</span>
+            </button>
+            <button type="button" class="swatch" data-bg="#438edb" aria-pressed="false">
+              <span class="dot dot-blue" aria-hidden="true"></span>
+              <span data-text="bgBlue">Blue</span>
+            </button>
+            <button type="button" class="swatch" data-bg="#d9383a" aria-pressed="false">
+              <span class="dot dot-red" aria-hidden="true"></span>
+              <span data-text="bgRed">Red</span>
+            </button>
+          </div>
+          <div class="slider-row" id="toleranceWrap">
+            <div class="slider-head">
+              <label for="toleranceSlider" data-text="tolerance">Color tolerance</label>
+              <output id="toleranceReadout" class="num" dir="ltr">28</output>
+            </div>
+            <input id="toleranceSlider" type="range" min="8" max="75" step="1" value="28">
+          </div>
+          <div class="slider-row" id="featherWrap">
+            <div class="slider-head">
+              <label for="featherSlider" data-text="feather">Edge softness</label>
+              <output id="featherReadout" class="num" dir="ltr">12</output>
+            </div>
+            <input id="featherSlider" type="range" min="0" max="30" step="1" value="12">
+          </div>
+          <p class="hint-line" data-text="bgNote">Lightweight solid-wall flood fill (no heavy AI model). Best against plain walls.</p>
+        </section>
+
+        <section class="panel-card" data-panel="tone">
+          <div class="card-head">
+            <h2 data-text="toneTitle">Light &amp; Color</h2>
+            <button id="resetToneBtn" type="button" class="link-btn" data-text="resetAdjust">Reset</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="brightnessSlider" data-text="brightness">Brightness</label>
+              <output id="brightnessReadout" class="num" dir="ltr">0</output>
+            </div>
+            <input id="brightnessSlider" type="range" min="-40" max="40" step="1" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="contrastSlider" data-text="contrast">Contrast</label>
+              <output id="contrastReadout" class="num" dir="ltr">0</output>
+            </div>
+            <input id="contrastSlider" type="range" min="-40" max="40" step="1" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="warmthSlider" data-text="warmth">Warmth</label>
+              <output id="warmthReadout" class="num" dir="ltr">0</output>
+            </div>
+            <input id="warmthSlider" type="range" min="-40" max="40" step="1" value="0">
+          </div>
+        </section>
+
+        <section class="panel-card export-card" data-panel="export">
+          <div class="card-head">
+            <h2 data-text="exportTitle">Print &amp; Export</h2>
+            <span class="dpi-tag" dir="ltr">300 DPI</span>
+          </div>
+          <div class="sheet-options">
+            <label class="inline-check">
+              <input id="showCutLines" type="checkbox" checked>
+              <span data-text="cutLines">Cut guides</span>
+            </label>
+            <label class="inline-check">
+              <span data-text="gapLabel">Gap</span>
+              <select id="gapSelect" class="mini-select" aria-label="Photo gap">
+                <option value="2">2 mm</option>
+                <option value="1">1 mm</option>
+                <option value="0">0 mm</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint-line sheet-summary" id="exportSummary"></p>
+          <div class="cta-stack">
+            <button id="exportSheetBtn" type="button" class="btn primary full" data-text="exportSheet">Download 4×6 print sheet (JPG)</button>
+            <button id="exportSingleBtn" type="button" class="btn secondary full" data-text="exportSingle">Download single photo (JPG)</button>
+          </div>
+          <p class="hint-line print-tip" data-text="printTip">Print at 4×6" (10×15 cm) without borderless cropping/stretching to preserve exact millimeter size.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareTool" type="button" class="btn secondary full" data-text="shareTool">Share this tool</button>
+    </div>
+
+    <div class="help-body">
+      <h3><span data-text="helpQuickTitle">Quick steps</span></h3>
+      <p data-text="helpStep1"></p>
+      <p data-text="helpStep2"></p>
+      <p data-text="helpStep3"></p>
+      <h3><span data-text="helpBgTitle">Background &amp; privacy</span></h3>
+      <p data-text="helpBgBody"></p>
+      <p data-text="helpPrivacyBody"></p>
+      <h3><span data-text="helpPrintTitle">Printing tips</span></h3>
+      <p data-text="helpPrintBody"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="id-photo-crop.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <p class="more-apps">
+        <a id="moreAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View more apps by TaiOne ↗</a>
+      </p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+</body>
+</html>
