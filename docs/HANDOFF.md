@@ -31,7 +31,8 @@
 - 差異調整：`tools/verify.mjs` 擴充規格與 JFIF 300 DPI 單元測試，並配合 R042 允許 `offline.html` 內唯一外連 `https://peterkuo.github.io/webApps/`；`style.css` 採雙欄工作台與手機輕分頁。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- （待完成發布與同步後更新此區。）
+- **GitHub 公開目錄 `webApps`**：已新增為第 67 項（`app66` / `summary66`、`data-version-file data-beta`、`writingTools` 分類、18 語系名稱與簡介、搜尋詞、雙語 `about/id-photo-crop/` 與 `about/zh-tw/id-photo-crop/` 介紹頁、`sitemap.xml`），`node --test tools/verify.mjs` **36/36 PASS**，並已透過 `node tools/publish.mjs` 發布為 **`v128`**（commit `c9f4e18bc41927a0e3d2cb2321fc6fd306a40364`）。`sitemap-sync` 因本機目前無法連線 `peterkuo.github.io`，留待網路通暢後於 `webApps` 補跑確認。
+- **Local 測試清單（`catalog.local` / `webApps.html`）**：嘗試執行 `catalog.mjs --add id-photo-crop "ID Photo Crop"` 時，共用 `@catalog` 鎖（id `930`，`node 40676` 自 `2026-12-25T03:09:06Z` 持有）尚忙未釋放；依 `LOCKING.md` 不強刪他人鎖，待該程序釋放後補跑 `node tools/catalog.mjs --add id-photo-crop "ID Photo Crop"` 與 `--refresh`。
 
 ## 本機預覽、測試、建置及發布指令
 ```sh
@@ -44,20 +45,26 @@ node tools/publish.mjs
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 - Repo：`https://github.com/peterkuo/id-photo-crop`（公開）
-- 分支：`main`（Pages 來源：`main` 根目錄 `/`；註：因當前 `gh` token 無 `workflow` scope，已移除 `.github/workflows/verify.yml`，改採本機驗證後部署靜態 Pages）
+- 分支：`main`（HEAD 與 `origin/main` 皆為 `d6ea8dc479ce264f9319aed9b1efa411a76f99bd`；Pages 來源：`main` 根目錄 `/`；註：因當前 `gh` token 無 `workflow` scope，已移除 `.github/workflows/verify.yml`，改採本機驗證後部署靜態 Pages）
 - 正式網址：`https://peterkuo.github.io/id-photo-crop/`
+- Pages 官方部署狀態：API 確認 `builds/latest` 為 `status: "built"`、`deployments/8835710822/statuses` 為 `state: "success"`（`https_enforced: true`）。
 
 ## 如何查核線上版本與本機待發布內容
 - 正式站 `https://peterkuo.github.io/id-photo-crop/version.js` 比對 `git rev-parse HEAD` 與 `git ls-remote origin refs/heads/main`。
 
 ## 統計、搜尋驗證及索引狀態
-- GoatCounter 端點：`https://taione.goatcounter.com/count?p=/id-photo-crop/&t=id-photo-crop&rnd=...`（僅正式站連線、非 iframe 時送出一次）。
+- GoatCounter 端點：`https://taione.goatcounter.com/count?p=/id-photo-crop/&t=id-photo-crop&rnd=...`（模擬測試確認僅正式站連線、非 iframe 送出一次，排除本機/離線/下載檔/私人參數）。後台入帳尚待真實訪客瀏覽確認。
 - Google Search Console：尚未申請（待作者按需設定）。
 
 ## 已測項目與結果、實機待測項目
-- （將於驗收完畢後填入實際結果。）
+- **靜態與單元測試（`node --test tools/verify.mjs`）**：**19/19 PASS**（含 18 語系鍵值與首選偵測、離線單檔完整授權與 R042 連結檢查、無重複 `id`、無根路徑、6 國規格與排版張數、JFIF 300 DPI metadata、SW 雙軌更新隔離、GoatCounter 隱私隔離、歷史歸檔防呆）。
+- **JS 語法檢查（`node --check`）**：全部 9 支 `.js` 檔通過。
+- **無頭瀏覽器 E2E（Playwright Edge Chromium）**：桌面 `1280×800`（水平溢位 `0`）與手機 `390×844`（水平溢位 `0`、首屏主 CTA 可見）全過、`0` console.error / pageerror / 失敗請求；驗證切換 6 規格（含美簽 `2×2"` 自動切 `0 mm` 排滿 6 張）、純 Canvas 藍底替換實像素 `[67,142,219]`、亮度色溫調整與重設、`4×6` 預覽畫布 `1800×1200`、實際下載 `.jpg` 含 **JFIF 300 DPI** header（`214 KB`）、真實圖檔上傳隱藏示範標記、`localStorage` 重整還原、「？」說明頁 R053 分享鍵與 R042 底部連結。
+- **視覺檢視**：確認桌面裁切/4×6 藍底 8 張排版與手機直向排版清晰、無截字、無重疊，示範人像頭部精準對齊綠色參考框。
+- **未驗證／待實機項目**：本機網路層目前連 `peterkuo.github.io` 逾時（IPv4/IPv6），尚未從本機抓取正式站 HTTP 本文驗證；待作者以 iPhone Safari / Android Chrome 實機測試觸控拖曳、雙指縮放、主畫面安裝與超商 ibon/FamiPort 實體印製效果。
 
 ## 已知限制與下一步
 - 純色背景替換適合素面牆面；複雜雜亂背景建議改用自然光素牆拍攝。
 - 美簽 2×2 吋 6 張排法外緣幾乎貼邊，超商機台可能裁切 1–2%。
-- 下一步（作者試玩微調後）：視回饋調整預設比例框/介面細節、補齊其餘 16 語系功能深度翻譯，移除 `Beta` 標記轉正發布 `v002`。
+- Local `catalog.local` 待 `@catalog` 鎖（id 930）釋放後補登；`webApps` `sitemap-sync` 待本機可連 `github.io` 後補驗。
+- 下一步（作者試玩微調後）：視回饋調整比例框/操作細節、補齊其餘 16 語系功能深度翻譯，移除 `Beta` 標記轉正發布 `v002`。
