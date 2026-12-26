@@ -4,8 +4,6 @@
 
 A lightweight, 100% local ID photo cropper and 4×6" (300 DPI) print sheet generator for phones, tablets, and desktops. Crop photos to official millimeter specs with head-ratio guides, adjust light and warmth, optionally replace plain-wall backgrounds with a fast Canvas flood fill, and export ready-to-print JPGs directly in your browser. **Photos never leave your device.**
 
-> **Beta (`v001 · Beta`)**: Fully functional first public preview. Full 18-language UI copy (currently English + Traditional Chinese deep localization, English fallback for feature labels on the other 16 locales) and further visual polish will follow in later releases.
-
 ## Features
 
 - **Standard ID / passport specs (300 DPI)**:

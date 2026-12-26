@@ -6,11 +6,14 @@
 - 裝置優先：全裝置工具（行動裝置優先，並完整支援滑鼠、滾輪、拖放與鍵盤微調之桌面工作台）。
 
 ## 使用者已確認的偏好、專案例外及原因
-- 本次為 **全權授權一條龍首發（`v001 · Beta`）**：完成從零實作、自動化驗收、Git 提交、GitHub 公開儲存庫建立、Pages 部署、Local 與公開清單同步。
+- **v003 評審團 Top 3 修繕與 R098–R100 校準（2026-12-26）**：依 `docs/REVIEW.md` 完成介面減法與互動安全收斂：
+  1. 桌面版（`>= 900px`）隱藏 `.mobile-cta-row`，並將 `#uploadBtn` 改為 `.btn.secondary`，整頁維持唯一深墨綠主 CTA（`#exportSheetBtn`）；手機版（`< 900px`）同步隱藏重複的 `#uploadBtn` 與 `#exportSheetBtn`，並將 `.view-switch button`、`.toggle-chip`、`.icon-btn`、`.tool-btn`、`.tab-btn`、`.link-btn` 補齊 `44px` 最小熱區（R100）。
+  2. 移除重複的 `<select id="specSelect">`，保留 `#specPills` 快捷格，並精簡 `#specDetails` 與右側欄間距，讓 1280×800 桌機首屏更精湊。
+  3. 修正 `#centerPhoto` 不再誤清 `zoom` 與 `tiltDeg`（改為僅歸位 `panX/panY`，另可點角度讀數單獨歸零）；`#centerPhoto`、`#tiltReadout`、`#resetToneBtn` 均接上 Toast Undo（R099）；`#toast` 改為 `popover="manual"` Top Layer 呈現（R098，開著說明 `<dialog>` 時不被遮擋）；`renderCleanCrop` 在 `original` 模式補白改 `#ffffff`；去背容差與羽化滑桿加 `50ms` debounce，並新增 `#resetSeedBtn` 與切回原圖自動清除手動滴管取色。
+  4. 同步清理 `README.md`、`AGENTS.md`、`style.css` 殘留之 `v001 · Beta` 與 `.beta-tag` 標記。
 - **嚴禁載入 40MB+ 重型 ONNX 模型**：採純 Canvas 邊緣連通 BFS flood-fill + 平滑羽化 + 滴管取色（工作畫布最長邊上限 1000px），手機不 OOM、完全離線可用。
 - **R053 分享按鈕位置**：屬純個人即時工具，分享按鈕放在「？」說明頁頂端（`#shareTool`），不佔主畫面空間。
-- **R042 作者署名**：頁首顯示純文字不可點擊之 `v001 · Beta by TaiOne`；「？」底部放 `查看 TaiOne 的其他應用程式 ↗` 連回 `https://peterkuo.github.io/webApps/`。
-- **Beta 期語系範圍**：完整深度翻譯繁體中文（`zh-TW`）與英文（`en`）；其餘 16 語系保留共用框架與標題在地化，功能字串暫用英文備援（轉正前補齊）；`tools/directory-names.json` 已填妥全部 18 語系名稱。
+- **R042 作者署名**：頁首顯示純文字不可點擊之 `v003 by TaiOne`；「？」底部放 `查看 TaiOne 的其他應用程式 ↗` 連回 `https://peterkuo.github.io/webApps/`，並含意見與許願箱連結。
 
 ## 檔案分工、資料保存、版本與快取機制
 - `index.html`：語意化雙欄工作台（桌機並排、手機分段輕分頁），含 Open Graph、「？」說明頁。
@@ -57,11 +60,12 @@ node tools/publish.mjs
 - Google Search Console：尚未申請（待作者按需設定）。
 
 ## 已測項目與結果、實機待測項目
-- **靜態與單元測試（`node --test tools/verify.mjs`）**：**19/19 PASS**（含 18 語系鍵值與首選偵測、離線單檔完整授權與 R042 連結檢查、無重複 `id`、無根路徑、6 國規格與排版張數、JFIF 300 DPI metadata、SW 雙軌更新隔離、GoatCounter 隱私隔離、歷史歸檔防呆）。
-- **JS 語法檢查（`node --check`）**：全部 9 支 `.js` 檔通過。
-- **無頭瀏覽器 E2E（Playwright Edge Chromium）**：桌面 `1280×800`（水平溢位 `0`）與手機 `390×844`（水平溢位 `0`、首屏主 CTA 可見）全過、`0` console.error / pageerror / 失敗請求；驗證切換 6 規格（含美簽 `2×2"` 自動切 `0 mm` 排滿 6 張）、純 Canvas 藍底替換實像素 `[67,142,219]`、亮度色溫調整與重設、`4×6` 預覽畫布 `1800×1200`、實際下載 `.jpg` 含 **JFIF 300 DPI** header（`214 KB`）、真實圖檔上傳隱藏示範標記、`localStorage` 重整還原、「？」說明頁 R053 分享鍵與 R042 底部連結。
-- **視覺檢視**：確認桌面裁切/4×6 藍底 8 張排版與手機直向排版清晰、無截字、無重疊，示範人像頭部精準對齊綠色參考框。
-- **未驗證／待實機項目**：本機網路層目前連 `peterkuo.github.io` 逾時（IPv4/IPv6），尚未從本機抓取正式站 HTTP 本文驗證；待作者以 iPhone Safari / Android Chrome 實機測試觸控拖曳、雙指縮放、主畫面安裝與超商 ibon/FamiPort 實體印製效果。
+- **v003 自動化驗收（2026-12-26）**：
+  - `node tools/prepare-preview.mjs`：編版 `v003` 並重建 `offline.html`。
+  - `node --test tools/verify.mjs`：**19/19 PASS**（含 18 語系鍵值與首選偵測、離線單檔完整授權與 R042 連結檢查、無重複 `id`、無根路徑、6 國規格與排版張數、JFIF 300 DPI metadata、SW 雙軌更新隔離、GoatCounter 隱私隔離、歷史歸檔防呆）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs id-photo-crop`：**PASS**（0 error、0 warn）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs id-photo-crop`：**PASS 5/5 gates**（含 1280×800、390×844、844×390 零水平溢位、損毀 `localStorage` 容錯、離線單檔互動、連點防呆）。
+- **未驗證／待實機項目**：待作者以 iPhone Safari / Android Chrome 實機測試觸控拖曳、雙指縮放、主畫面安裝與超商 ibon/FamiPort 實體印製效果。
 
 ## 已知限制與下一步
 - 純色背景替換適合素面牆面；複雜雜亂背景建議改用自然光素牆拍攝。

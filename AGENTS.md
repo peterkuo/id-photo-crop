@@ -13,4 +13,4 @@
 - **零重型模型原則**：背景替換只採用輕量純 Canvas 邊緣連通色差算法（工作畫布上限 1000px，零 ONNX/ML 模型下載），確保手機絕不 OOM 且 `offline.html` 完全離線可用。
 - **隱私底線**：使用者照片 100% 留於瀏覽器記憶體，絕不上傳、絕不寫入 `localStorage`、絕不進入統計參數。
 - **R053 分享歸類**：屬純個人即時工具，分享按鈕置於「？」說明頁頂端顯眼處（`#shareTool`），主畫面維持極簡。
-- **Beta 標記（`v001 · Beta`）**：`version.js` 維持嚴格格式 `const RELEASE = 'v001';`，頁首獨立顯示 `· Beta` 與純文字 `by TaiOne`（不寫入 `version.js`）。轉正時再拿掉 `Beta` 並補齊其餘 16 語系深度功能翻譯。
+- **正式版（`v003`）**：`version.js` 維持嚴格格式 `const RELEASE = 'v003';`，頁首顯示版本與純文字 `by TaiOne`；已於 `v002` 移除 Beta 標記，於 `v003` 完成 `docs/REVIEW.md` Top 3 減法與互動打磨。

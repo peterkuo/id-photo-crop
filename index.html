@@ -108,28 +108,24 @@
           <div class="card-head">
             <h2 data-text="photoAndSpec">Photo &amp; Size</h2>
           </div>
-          <div class="upload-row">
+          <div class="upload-row" id="uploadRow">
             <input id="fileInput" type="file" accept="image/*" hidden>
-            <button id="uploadBtn" type="button" class="btn primary-soft" data-text="uploadPhoto">Choose photo</button>
+            <button id="uploadBtn" type="button" class="btn secondary" data-text="uploadPhoto">Choose photo</button>
             <button id="useSampleBtn" type="button" class="btn ghost" data-text="useSample" hidden>Sample</button>
           </div>
           <p class="hint-line" data-text="privacyInline">Processed locally in your browser — zero uploads.</p>
 
-          <label class="field-label" for="specSelect" data-text="specLabel">Standard size</label>
-          <select id="specSelect" class="full-select"></select>
-          <div class="spec-grid" id="specPills" role="group" aria-label="Quick sizes"></div>
+          <div class="spec-grid" id="specPills" role="group" aria-label="Standard size"></div>
 
           <div class="spec-card" id="specDetails">
-            <div class="spec-detail-row"><span data-text="sizeLabel">Size</span><strong id="detailSize" class="num" dir="ltr"></strong></div>
             <div class="spec-detail-row"><span data-text="headLabel">Head height</span><strong id="detailHead" class="num" dir="ltr"></strong></div>
             <div class="spec-detail-row"><span data-text="marginLabel">Top margin</span><strong id="detailMargin" class="num" dir="ltr"></strong></div>
-            <div class="spec-detail-row"><span data-text="sheetCountLabel">Per 4×6 sheet</span><strong id="detailSheetCount" class="num" dir="ltr"></strong></div>
           </div>
 
           <div class="slider-row tilt-row">
             <div class="slider-head">
               <label for="tiltSlider" data-text="straighten">Straighten</label>
-              <output id="tiltReadout" class="num" dir="ltr">0°</output>
+              <button id="tiltReadout" type="button" class="readout-btn num" dir="ltr" title="Reset angle">0°</button>
             </div>
             <input id="tiltSlider" type="range" min="-15" max="15" step="0.5" value="0">
           </div>
@@ -138,7 +134,10 @@
         <section class="panel-card" data-panel="bg">
           <div class="card-head">
             <h2 data-text="bgTitle">Background</h2>
-            <button id="sampleBgBtn" type="button" class="link-btn" aria-pressed="false" data-text="pickColor">Pick color</button>
+            <div class="card-head-actions">
+              <button id="resetSeedBtn" type="button" class="link-btn" data-text="resetSeed" hidden>Auto sample</button>
+              <button id="sampleBgBtn" type="button" class="link-btn" aria-pressed="false" data-text="pickColor">Pick color</button>
+            </div>
           </div>
           <div class="swatch-row" role="radiogroup" aria-label="Background color">
             <button type="button" class="swatch active" data-bg="original" aria-pressed="true">
@@ -233,7 +232,7 @@
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">

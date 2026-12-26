@@ -119,13 +119,45 @@ const cropCtx = cropCanvas.getContext('2d');
 const sheetCanvas = el('sheetCanvas');
 
 let toastTimer = null;
-function showToast(msg) {
+function hideToast() {
   const node = el('toast');
   if (!node) return;
-  node.textContent = msg;
+  try {
+    if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+      node.hidePopover();
+    }
+  } catch {}
+  node.hidden = true;
+}
+
+function showToast(msg, undoAction) {
+  const node = el('toast');
+  if (!node) return;
+  node.innerHTML = '';
+  const text = document.createElement('span');
+  text.textContent = msg;
+  node.append(text);
+  if (typeof undoAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo';
+    btn.textContent = t('undo');
+    btn.onclick = () => {
+      clearTimeout(toastTimer);
+      hideToast();
+      undoAction();
+    };
+    node.append(btn);
+  }
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function') {
+      if (node.matches(':popover-open')) node.hidePopover();
+      node.showPopover();
+    }
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(hideToast, typeof undoAction === 'function' ? 4200 : 2200);
 }
 
 function getSpec() {
@@ -194,6 +226,15 @@ function getBaseScale(srcW, srcH, dstW, dstH) {
   return Math.max(dstW / srcW, dstH / srcH);
 }
 
+function getDefaultSampleTransform(spec) {
+  if (spec.id === 'tw-2in-head' || spec.id === 'schengen') return { zoom: 1.48, panY: 122 };
+  if (spec.id === 'jp-visa') return { zoom: 1.42, panY: 112 };
+  if (spec.id === 'tw-1in') return { zoom: 1.26, panY: 68 };
+  if (spec.id === 'us-visa') return { zoom: 1.15, panY: 44 };
+  if (spec.id === 'tw-2in-half') return { zoom: 1.12, panY: 38 };
+  return { zoom: 1, panY: 0 };
+}
+
 function resetTransformForSpec() {
   state.zoom = 1;
   state.panX = 0;
@@ -201,23 +242,9 @@ function resetTransformForSpec() {
   state.tiltDeg = 0;
   // Fit procedural sample portrait accurately inside each spec's official head guides.
   if (!hasUserPhoto) {
-    const spec = getSpec();
-    if (spec.id === 'tw-2in-head' || spec.id === 'schengen') {
-      state.zoom = 1.48;
-      state.panY = 122;
-    } else if (spec.id === 'jp-visa') {
-      state.zoom = 1.42;
-      state.panY = 112;
-    } else if (spec.id === 'tw-1in') {
-      state.zoom = 1.26;
-      state.panY = 68;
-    } else if (spec.id === 'us-visa') {
-      state.zoom = 1.15;
-      state.panY = 44;
-    } else if (spec.id === 'tw-2in-half') {
-      state.zoom = 1.12;
-      state.panY = 38;
-    }
+    const def = getDefaultSampleTransform(getSpec());
+    state.zoom = def.zoom;
+    state.panY = def.panY;
   }
   el('zoomSlider').value = String(state.zoom);
   el('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
@@ -233,8 +260,8 @@ function renderCleanCrop() {
   cleanCropCanvas.height = spec.heightPx;
   const ctx = cleanCropCanvas.getContext('2d');
 
-  // Fill with chosen background color (or white) behind rotated/panned edges
-  ctx.fillStyle = state.bgColor === 'original' ? '#f0f0f0' : state.bgColor;
+  // Fill with chosen background color (or crisp white) behind rotated/panned edges
+  ctx.fillStyle = state.bgColor === 'original' ? '#ffffff' : state.bgColor;
   ctx.fillRect(0, 0, spec.widthPx, spec.heightPx);
 
   const baseScale = getBaseScale(sourceImg.width, sourceImg.height, spec.widthPx, spec.heightPx);
@@ -384,6 +411,8 @@ function updateViewVisibility() {
   el('eyedropperHint').hidden = !state.sampling || !isCrop;
   cropCanvas.classList.toggle('sampling', state.sampling);
   el('useSampleBtn').hidden = !hasUserPhoto;
+  const uploadRow = el('uploadRow');
+  if (uploadRow) uploadRow.classList.toggle('mobile-empty', !hasUserPhoto);
 }
 
 function updateMetadataUI() {
@@ -392,10 +421,8 @@ function updateMetadataUI() {
   const mmText = `${spec.widthMm}×${spec.heightMm} mm`;
   const pxText = `${spec.widthPx}×${spec.heightPx}`;
   el('stageMeta').textContent = fmt(t('stageMetaFmt'), { mm: mmText, px: pxText, count: layout.count });
-  el('detailSize').textContent = `${mmText} (${pxText} px)`;
   el('detailHead').textContent = `${spec.headMinMm}–${spec.headMaxMm} mm`;
   el('detailMargin').textContent = `${spec.topMinMm}–${spec.topMaxMm} mm`;
-  el('detailSheetCount').textContent = fmt(t('pcsUnit'), { count: layout.count });
   el('exportSummary').textContent = fmt(t('sheetSummaryFmt'), {
     count: layout.count, cols: layout.cols, rows: layout.rows, w: layout.sheetW, h: layout.sheetH
   });
@@ -406,19 +433,17 @@ function updateMetadataUI() {
 }
 
 function populateSpecControls() {
-  const select = el('specSelect');
   const pills = el('specPills');
-  select.innerHTML = '';
   pills.innerHTML = '';
 
   for (const spec of PHOTO_SPECS) {
-    const opt = new Option(t(spec.labelKey), spec.id);
-    select.add(opt);
-
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'spec-pill' + (spec.id === state.specId ? ' active' : '');
+    const isActive = spec.id === state.specId;
+    btn.className = 'spec-pill' + (isActive ? ' active' : '');
     btn.dataset.specId = spec.id;
+    btn.setAttribute('aria-pressed', String(isActive));
+    btn.title = t(spec.labelKey);
     const title = document.createElement('strong');
     title.textContent = t(spec.shortKey);
     const sub = document.createElement('small');
@@ -427,7 +452,6 @@ function populateSpecControls() {
     btn.onclick = () => selectSpec(spec.id);
     pills.append(btn);
   }
-  select.value = state.specId;
 }
 
 function selectSpec(id) {
@@ -446,9 +470,10 @@ function selectSpec(id) {
     el('gapSelect').value = '2';
   }
   savePrefs(prefs);
-  el('specSelect').value = id;
   for (const btn of document.querySelectorAll('.spec-pill')) {
-    btn.classList.toggle('active', btn.dataset.specId === id);
+    const active = btn.dataset.specId === id;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   }
   resetTransformForSpec();
   scheduleRender();
@@ -476,6 +501,8 @@ function updateBgUi() {
     sw.setAttribute('aria-pressed', String(active));
   }
   el('sampleBgBtn').setAttribute('aria-pressed', String(state.sampling));
+  const resetSeedBtn = el('resetSeedBtn');
+  if (resetSeedBtn) resetSeedBtn.hidden = !state.seedRgb || isOrig;
 }
 
 function translate() {
@@ -494,6 +521,8 @@ function translate() {
   el('zoomSlider').setAttribute('aria-label', dict.zoomLabel);
   el('rotateLeft').setAttribute('aria-label', dict.rotateLeftLabel);
   el('gapSelect').setAttribute('aria-label', dict.sheetGapLabel);
+  el('specPills').setAttribute('aria-label', dict.specLabel);
+  el('tiltReadout').title = dict.resetAngle || 'Reset angle';
   for (const node of document.querySelectorAll('[data-text]')) {
     node.textContent = dict[node.dataset.text] ?? messages.en[node.dataset.text] ?? '';
   }
@@ -617,7 +646,6 @@ async function exportSingle() {
 
 // Bind UI events
 el('help').onclick = () => dialog.showModal();
-el('specSelect').onchange = e => selectSpec(e.target.value);
 el('viewCrop').onclick = () => { state.view = 'crop'; updateViewVisibility(); };
 el('viewSheet').onclick = () => { state.view = 'sheet'; state.sampling = false; updateBgUi(); scheduleRender(); };
 el('showGuides').checked = state.showGuides;
@@ -674,6 +702,20 @@ el('tiltSlider').oninput = e => {
   el('tiltReadout').textContent = state.tiltDeg + '°';
   scheduleRender();
 };
+el('tiltReadout').onclick = () => {
+  if (state.tiltDeg === 0) return;
+  const prevTilt = state.tiltDeg;
+  state.tiltDeg = 0;
+  el('tiltSlider').value = '0';
+  el('tiltReadout').textContent = '0°';
+  scheduleRender();
+  showToast(t('angleReset'), () => {
+    state.tiltDeg = prevTilt;
+    el('tiltSlider').value = String(prevTilt);
+    el('tiltReadout').textContent = prevTilt + '°';
+    scheduleRender();
+  });
+};
 el('rotateLeft').onclick = () => {
   state.quarterTurns = (state.quarterTurns + 3) % 4;
   rebuildRotatedCanvas();
@@ -685,21 +727,35 @@ el('flipX').onclick = () => {
   scheduleRender();
 };
 el('centerPhoto').onclick = () => {
-  state.panX = 0;
-  state.panY = 0;
-  state.tiltDeg = 0;
-  state.zoom = 1;
-  el('zoomSlider').value = '1';
-  el('zoomReadout').textContent = '100%';
-  el('tiltSlider').value = '0';
-  el('tiltReadout').textContent = '0°';
+  const targetX = 0;
+  const targetY = hasUserPhoto ? 0 : getDefaultSampleTransform(getSpec()).panY;
+  if (Math.abs(state.panX - targetX) < 0.5 && Math.abs(state.panY - targetY) < 0.5) return;
+  const prevPanX = state.panX;
+  const prevPanY = state.panY;
+  state.panX = targetX;
+  state.panY = targetY;
   scheduleRender();
+  showToast(t('recentered'), () => {
+    state.panX = prevPanX;
+    state.panY = prevPanY;
+    scheduleRender();
+  });
 };
 
-// Background swatches & sliders
+// Background swatches & sliders (debounced flood-fill for smooth mobile dragging)
+let bgDebounceTimer = null;
+function scheduleBgRender() {
+  clearTimeout(bgDebounceTimer);
+  bgDebounceTimer = setTimeout(() => {
+    bgDirty = true;
+    scheduleRender();
+  }, 50);
+}
+
 for (const sw of document.querySelectorAll('.swatch')) {
   sw.onclick = () => {
     state.bgColor = sw.dataset.bg;
+    if (state.bgColor === 'original') state.seedRgb = null;
     bgDirty = true;
     state.sampling = false;
     updateBgUi();
@@ -713,17 +769,23 @@ el('sampleBgBtn').onclick = () => {
   updateBgUi();
   updateViewVisibility();
 };
+el('resetSeedBtn').onclick = () => {
+  if (!state.seedRgb) return;
+  state.seedRgb = null;
+  bgDirty = true;
+  updateBgUi();
+  scheduleRender();
+  showToast(t('seedReset'));
+};
 el('toleranceSlider').oninput = e => {
   state.tolerance = Number(e.target.value);
   el('toleranceReadout').textContent = String(state.tolerance);
-  bgDirty = true;
-  scheduleRender();
+  scheduleBgRender();
 };
 el('featherSlider').oninput = e => {
   state.feather = Number(e.target.value);
   el('featherReadout').textContent = String(state.feather);
-  bgDirty = true;
-  scheduleRender();
+  scheduleBgRender();
 };
 
 // Light & tone sliders
@@ -739,15 +801,22 @@ bindTone('contrastSlider', 'contrastReadout', 'contrast');
 bindTone('warmthSlider', 'warmthReadout', 'warmth');
 
 el('resetToneBtn').onclick = () => {
-  state.brightness = 0;
-  state.contrast = 0;
-  state.warmth = 0;
-  for (const [s, r] of [['brightnessSlider', 'brightnessReadout'], ['contrastSlider', 'contrastReadout'], ['warmthSlider', 'warmthReadout']]) {
-    el(s).value = '0';
-    el(r).textContent = '0';
-  }
-  scheduleRender();
-  showToast(t('toneReset'));
+  if (state.brightness === 0 && state.contrast === 0 && state.warmth === 0) return;
+  const prev = { brightness: state.brightness, contrast: state.contrast, warmth: state.warmth };
+  const applyValues = vals => {
+    state.brightness = vals.brightness;
+    state.contrast = vals.contrast;
+    state.warmth = vals.warmth;
+    el('brightnessSlider').value = String(vals.brightness);
+    el('brightnessReadout').textContent = (vals.brightness > 0 ? '+' : '') + vals.brightness;
+    el('contrastSlider').value = String(vals.contrast);
+    el('contrastReadout').textContent = (vals.contrast > 0 ? '+' : '') + vals.contrast;
+    el('warmthSlider').value = String(vals.warmth);
+    el('warmthReadout').textContent = (vals.warmth > 0 ? '+' : '') + vals.warmth;
+    scheduleRender();
+  };
+  applyValues({ brightness: 0, contrast: 0, warmth: 0 });
+  showToast(t('toneReset'), () => applyValues(prev));
 };
 
 // Mobile section tabs

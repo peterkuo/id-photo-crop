@@ -106,8 +106,6 @@ body {
 }
 
 .release small { font-size: inherit; font-variant-numeric: tabular-nums; }
-.beta-tag::before { content: " · "; }
-.beta-tag { font-weight: 600; color: var(--accent); }
 .byline::before { content: " "; }
 .byline { color: var(--ink-soft); }
 
@@ -205,7 +203,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
 .view-switch button {
-  min-height: 38px;
+  min-height: var(--tap-min);
   padding: 0 14px;
   border-radius: 8px;
   background: transparent;
@@ -355,8 +353,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
 .icon-btn {
-  min-width: 38px;
-  min-height: 38px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   padding: 0;
   background: var(--surface-alt);
   font-size: 1.15rem;
@@ -364,8 +362,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
 .tool-btn {
-  min-height: 38px;
-  padding: 0 11px;
+  min-height: var(--tap-min);
+  padding: 0 12px;
   background: var(--surface-alt);
   font-size: 0.86rem;
   font-weight: 600;
@@ -382,11 +380,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 #zoomReadout { min-width: 3.1rem; text-align: end; font-size: 0.84rem; color: var(--ink-soft); }
 
 .mobile-cta-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: none;
 }
-.mobile-cta-row .btn { min-height: 46px; }
 
 .stage-note {
   font-size: 0.82rem;
@@ -398,7 +393,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .panel-column {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -408,10 +403,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .card-head {
@@ -419,6 +414,12 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.card-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .card-head h2 {
@@ -441,13 +442,15 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   gap: 8px;
 }
 
+.upload-row .btn.secondary { flex: 1; }
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0 14px;
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   text-decoration: none;
   text-align: center;
 }
@@ -455,20 +458,31 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn.full { width: 100%; }
 .btn.primary { background: var(--accent); color: #fffef9; }
 .btn.primary:hover:not(:disabled) { background: var(--accent-hover); filter: none; }
-.btn.primary-soft { flex: 1; background: var(--accent); color: #fffef9; }
 .btn.secondary { background: var(--surface-alt); color: var(--ink); border-color: var(--line); }
 .btn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--line); padding: 0 12px; }
 
 .link-btn {
   min-width: auto;
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 4px 10px;
   background: transparent;
   color: var(--accent);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   border-radius: 8px;
 }
+
+.readout-btn {
+  min-width: auto;
+  min-height: 28px;
+  padding: 2px 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.readout-btn:hover { background: var(--surface-alt); color: var(--ink); }
 
 .link-btn[aria-pressed="true"] {
   background: var(--accent);
@@ -522,21 +536,22 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .spec-card {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px 8px;
-  padding: 8px 10px;
+  gap: 4px 8px;
+  padding: 5px 10px;
   border-radius: var(--radius-sm);
   background: var(--bg);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .spec-detail-row {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.spec-detail-row span { color: var(--ink-soft); font-size: 0.74rem; }
-.spec-detail-row strong { font-size: 0.82rem; }
+.spec-detail-row span { color: var(--ink-soft); font-size: 0.73rem; }
+.spec-detail-row strong { font-size: 0.78rem; }
 
 /* Background swatches */
 .swatch-row {
@@ -546,8 +561,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
 .swatch {
-  min-height: 58px;
-  padding: 6px 4px;
+  min-height: 48px;
+  padding: 5px 4px;
   background: var(--bg);
   border: 1.5px solid var(--line);
   border-radius: 10px;
@@ -555,8 +570,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  font-size: 0.76rem;
+  gap: 3px;
+  font-size: 0.74rem;
   font-weight: 600;
 }
 
@@ -601,7 +616,7 @@ input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
   margin: 0;
-  height: 30px;
+  height: 24px;
   cursor: pointer;
 }
 
@@ -611,16 +626,16 @@ input[type="range"] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .inline-check {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 500;
-  min-height: 40px;
+  min-height: 36px;
   cursor: pointer;
 }
 
@@ -632,20 +647,20 @@ input[type="range"] {
   padding: 0 8px;
   background: var(--surface);
   border-color: var(--line);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
 }
 
 .cta-stack {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .hint-line {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--ink-soft);
-  line-height: 1.45;
+  line-height: 1.38;
 }
 
 .sheet-summary {
@@ -685,21 +700,42 @@ input[type="range"] {
 
 .toast {
   position: fixed;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
-  left: 50%;
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
   transform: translateX(-50%);
+  margin: 0;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 10px 18px;
   border-radius: 999px;
   background: rgba(35, 48, 41, 0.94);
   color: #fffef9;
   font-size: 0.9rem;
   font-weight: 600;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   z-index: 50;
   max-width: min(92vw, 32rem);
   text-align: center;
-  pointer-events: none;
 }
+
+.toast:popover-open {
+  display: inline-flex;
+}
+
+.toast-undo {
+  min-width: auto;
+  min-height: 32px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.2);
+  color: #fffef9;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toast-undo:hover { background: rgba(255, 254, 249, 0.32); filter: none; }
 
 /* Help dialog */
 dialog {
@@ -822,8 +858,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
   .stage-toolbar { gap: 6px; }
   .view-switch { flex: 1 1 auto; }
-  .view-switch button { flex: 1; padding: 0 8px; font-size: 0.84rem; }
-  .toggle-chip { min-height: 40px; padding: 0 10px; font-size: 0.82rem; }
+  .view-switch button { flex: 1; min-height: var(--tap-min); padding: 0 8px; font-size: 0.84rem; }
+  .toggle-chip { min-height: var(--tap-min); padding: 0 10px; font-size: 0.82rem; }
   .spec-summary { width: 100%; margin-inline-start: 0; text-align: end; font-size: 0.78rem; }
 
   .canvas-frame {
@@ -834,7 +870,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .quick-bar { padding: 6px 8px; gap: 6px; }
   .zoom-group { flex: 1 1 100%; }
   .control-group:last-child { width: 100%; justify-content: space-between; }
-  .tool-btn { flex: 1; padding: 0 6px; font-size: 0.82rem; }
+  .tool-btn { flex: 1; min-height: var(--tap-min); padding: 0 6px; font-size: 0.82rem; }
 
   .mobile-cta-row {
     display: grid;
@@ -842,6 +878,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     gap: 8px;
   }
   .mobile-cta-row .btn { min-height: 46px; font-size: 0.88rem; padding: 0 10px; }
+
+  /* Avoid duplicate Choose photo / Download 4x6 buttons on mobile */
+  #uploadBtn,
+  #exportSheetBtn {
+    display: none;
+  }
+  .upload-row.mobile-empty {
+    display: none;
+  }
 
   .mobile-tabs {
     display: grid;
@@ -853,7 +898,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   }
 
   .tab-btn {
-    min-height: 40px;
+    min-height: var(--tap-min);
     min-width: 0;
     padding: 0 4px;
     border-radius: 8px;
@@ -870,8 +915,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     box-shadow: 0 1px 2px rgba(24, 34, 28, 0.12);
   }
 
-  .panel-card { display: none; }
+  .panel-card { display: none; padding: 12px; gap: 10px; }
   .panel-card.mobile-active { display: flex; }
+  input[type="range"] { height: 32px; }
+  .mini-select { min-height: var(--tap-min); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -963,28 +1010,24 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <div class="card-head">
             <h2 data-text="photoAndSpec">Photo &amp; Size</h2>
           </div>
-          <div class="upload-row">
+          <div class="upload-row" id="uploadRow">
             <input id="fileInput" type="file" accept="image/*" hidden>
-            <button id="uploadBtn" type="button" class="btn primary-soft" data-text="uploadPhoto">Choose photo</button>
+            <button id="uploadBtn" type="button" class="btn secondary" data-text="uploadPhoto">Choose photo</button>
             <button id="useSampleBtn" type="button" class="btn ghost" data-text="useSample" hidden>Sample</button>
           </div>
           <p class="hint-line" data-text="privacyInline">Processed locally in your browser — zero uploads.</p>
 
-          <label class="field-label" for="specSelect" data-text="specLabel">Standard size</label>
-          <select id="specSelect" class="full-select"></select>
-          <div class="spec-grid" id="specPills" role="group" aria-label="Quick sizes"></div>
+          <div class="spec-grid" id="specPills" role="group" aria-label="Standard size"></div>
 
           <div class="spec-card" id="specDetails">
-            <div class="spec-detail-row"><span data-text="sizeLabel">Size</span><strong id="detailSize" class="num" dir="ltr"></strong></div>
             <div class="spec-detail-row"><span data-text="headLabel">Head height</span><strong id="detailHead" class="num" dir="ltr"></strong></div>
             <div class="spec-detail-row"><span data-text="marginLabel">Top margin</span><strong id="detailMargin" class="num" dir="ltr"></strong></div>
-            <div class="spec-detail-row"><span data-text="sheetCountLabel">Per 4×6 sheet</span><strong id="detailSheetCount" class="num" dir="ltr"></strong></div>
           </div>
 
           <div class="slider-row tilt-row">
             <div class="slider-head">
               <label for="tiltSlider" data-text="straighten">Straighten</label>
-              <output id="tiltReadout" class="num" dir="ltr">0°</output>
+              <button id="tiltReadout" type="button" class="readout-btn num" dir="ltr" title="Reset angle">0°</button>
             </div>
             <input id="tiltSlider" type="range" min="-15" max="15" step="0.5" value="0">
           </div>
@@ -993,7 +1036,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <section class="panel-card" data-panel="bg">
           <div class="card-head">
             <h2 data-text="bgTitle">Background</h2>
-            <button id="sampleBgBtn" type="button" class="link-btn" aria-pressed="false" data-text="pickColor">Pick color</button>
+            <div class="card-head-actions">
+              <button id="resetSeedBtn" type="button" class="link-btn" data-text="resetSeed" hidden>Auto sample</button>
+              <button id="sampleBgBtn" type="button" class="link-btn" aria-pressed="false" data-text="pickColor">Pick color</button>
+            </div>
           </div>
           <div class="swatch-row" role="radiogroup" aria-label="Background color">
             <button type="button" class="swatch active" data-bg="original" aria-pressed="true">
@@ -1088,7 +1134,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">
@@ -1144,7 +1190,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1739,13 +1785,14 @@ const featureEn = {
   straighten: 'Straighten',
   bgTitle: 'Background',
   pickColor: 'Pick color',
+  resetSeed: 'Auto sample',
   bgOriginal: 'Original',
   bgWhite: 'White',
   bgBlue: 'Blue',
   bgRed: 'Red',
-  tolerance: 'Color tolerance',
+  tolerance: 'Background range',
   feather: 'Edge softness',
-  bgNote: 'Lightweight solid-wall flood fill (no 40MB+ AI model, safe on phones). Works best with plain walls.',
+  bgNote: 'Lightweight plain-wall fill (no 40MB+ AI model, safe on phones). Works best with evenly lit walls.',
   toneTitle: 'Light & Color',
   resetAdjust: 'Reset',
   brightness: 'Brightness',
@@ -1793,12 +1840,17 @@ const featureEn = {
   sheetTightNote: 'Note: tight outer edge for 6-up 2×2". Select 1–2 mm gap or center carefully at kiosk.',
   stageMetaFmt: '{mm} · {px} px · {count} on 4×6"',
   pcsUnit: '{count} pcs',
-  exportedSheet: 'Saved 4×6 print sheet ({count} photos, 300 DPI JPG)',
+  exportedSheet: 'Saved 4×6 print sheet ({count} photos, 300 DPI JPG) — ready for kiosk printing',
   exportedSingle: 'Saved single photo ({px} px, 300 DPI JPG)',
   photoLoaded: 'Photo loaded locally',
   sampleLoaded: 'Switched back to sample image',
   loadFailed: 'Could not read this image. Try a JPG or PNG photo.',
   toneReset: 'Light adjustments reset',
+  recentered: 'Photo centered',
+  angleReset: 'Angle reset to 0°',
+  resetAngle: 'Reset angle to 0°',
+  seedReset: 'Reset to auto background sampling',
+  undo: 'Undo',
   colorPicked: 'Background color sampled',
   copiedShare: 'Link copied to clipboard',
   exportFailed: 'Export failed. Please try again.',
@@ -1835,13 +1887,14 @@ const featureZhTW = {
   straighten: '水平微調',
   bgTitle: '背景色替換',
   pickColor: '滴管取色',
+  resetSeed: '自動取樣',
   bgOriginal: '原始',
   bgWhite: '純白',
   bgBlue: '證件藍',
   bgRed: '證件紅',
-  tolerance: '色差容差',
-  feather: '邊緣柔和',
-  bgNote: '輕量純色牆連通去背（無 40MB+ 重型 AI 模型，手機不閃退），建議使用素面牆拍攝的照片。',
+  tolerance: '去背範圍',
+  feather: '邊緣柔化',
+  bgNote: '輕量素牆替換（無 40MB+ 重型模型，手機不閃退），建議使用光線均勻的素面牆拍攝。',
   toneTitle: '光線與色溫微調',
   resetAdjust: '重設',
   brightness: '亮度',
@@ -1889,12 +1942,17 @@ const featureZhTW = {
   sheetTightNote: '提醒：美簽 6 張排法外緣幾乎貼邊，超商機台可能微裁 1–2%，建議自行預留一點臉部空間。',
   stageMetaFmt: '{mm} · {px} px · 4×6 排 {count} 張',
   pcsUnit: '{count} 張',
-  exportedSheet: '已下載 4×6 沖洗排版圖（{count} 張 · 300 DPI JPG）',
+  exportedSheet: '已下載 4×6 沖洗圖（{count} 張 · 300 DPI），超商印約 6 元、記得以原尺寸列印',
   exportedSingle: '已下載單張證件照（{px} px · 300 DPI JPG）',
   photoLoaded: '已載入照片（全程本地處理）',
   sampleLoaded: '已切回內建示範影像',
   loadFailed: '無法讀取這張圖片，請改選 JPG 或 PNG 檔案。',
   toneReset: '已重設光線與色溫微調',
+  recentered: '已置中照片位置',
+  angleReset: '已歸零水平角度',
+  resetAngle: '點擊歸零角度',
+  seedReset: '已恢復自動邊緣取樣',
+  undo: '復原',
   colorPicked: '已取樣背景色',
   copiedShare: '已複製工具連結',
   exportFailed: '匯出失敗，請重試。',
@@ -2697,13 +2755,45 @@ const cropCtx = cropCanvas.getContext('2d');
 const sheetCanvas = el('sheetCanvas');
 
 let toastTimer = null;
-function showToast(msg) {
+function hideToast() {
   const node = el('toast');
   if (!node) return;
-  node.textContent = msg;
+  try {
+    if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+      node.hidePopover();
+    }
+  } catch {}
+  node.hidden = true;
+}
+
+function showToast(msg, undoAction) {
+  const node = el('toast');
+  if (!node) return;
+  node.innerHTML = '';
+  const text = document.createElement('span');
+  text.textContent = msg;
+  node.append(text);
+  if (typeof undoAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo';
+    btn.textContent = t('undo');
+    btn.onclick = () => {
+      clearTimeout(toastTimer);
+      hideToast();
+      undoAction();
+    };
+    node.append(btn);
+  }
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function') {
+      if (node.matches(':popover-open')) node.hidePopover();
+      node.showPopover();
+    }
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(hideToast, typeof undoAction === 'function' ? 4200 : 2200);
 }
 
 function getSpec() {
@@ -2772,6 +2862,15 @@ function getBaseScale(srcW, srcH, dstW, dstH) {
   return Math.max(dstW / srcW, dstH / srcH);
 }
 
+function getDefaultSampleTransform(spec) {
+  if (spec.id === 'tw-2in-head' || spec.id === 'schengen') return { zoom: 1.48, panY: 122 };
+  if (spec.id === 'jp-visa') return { zoom: 1.42, panY: 112 };
+  if (spec.id === 'tw-1in') return { zoom: 1.26, panY: 68 };
+  if (spec.id === 'us-visa') return { zoom: 1.15, panY: 44 };
+  if (spec.id === 'tw-2in-half') return { zoom: 1.12, panY: 38 };
+  return { zoom: 1, panY: 0 };
+}
+
 function resetTransformForSpec() {
   state.zoom = 1;
   state.panX = 0;
@@ -2779,23 +2878,9 @@ function resetTransformForSpec() {
   state.tiltDeg = 0;
   // Fit procedural sample portrait accurately inside each spec's official head guides.
   if (!hasUserPhoto) {
-    const spec = getSpec();
-    if (spec.id === 'tw-2in-head' || spec.id === 'schengen') {
-      state.zoom = 1.48;
-      state.panY = 122;
-    } else if (spec.id === 'jp-visa') {
-      state.zoom = 1.42;
-      state.panY = 112;
-    } else if (spec.id === 'tw-1in') {
-      state.zoom = 1.26;
-      state.panY = 68;
-    } else if (spec.id === 'us-visa') {
-      state.zoom = 1.15;
-      state.panY = 44;
-    } else if (spec.id === 'tw-2in-half') {
-      state.zoom = 1.12;
-      state.panY = 38;
-    }
+    const def = getDefaultSampleTransform(getSpec());
+    state.zoom = def.zoom;
+    state.panY = def.panY;
   }
   el('zoomSlider').value = String(state.zoom);
   el('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
@@ -2811,8 +2896,8 @@ function renderCleanCrop() {
   cleanCropCanvas.height = spec.heightPx;
   const ctx = cleanCropCanvas.getContext('2d');
 
-  // Fill with chosen background color (or white) behind rotated/panned edges
-  ctx.fillStyle = state.bgColor === 'original' ? '#f0f0f0' : state.bgColor;
+  // Fill with chosen background color (or crisp white) behind rotated/panned edges
+  ctx.fillStyle = state.bgColor === 'original' ? '#ffffff' : state.bgColor;
   ctx.fillRect(0, 0, spec.widthPx, spec.heightPx);
 
   const baseScale = getBaseScale(sourceImg.width, sourceImg.height, spec.widthPx, spec.heightPx);
@@ -2962,6 +3047,8 @@ function updateViewVisibility() {
   el('eyedropperHint').hidden = !state.sampling || !isCrop;
   cropCanvas.classList.toggle('sampling', state.sampling);
   el('useSampleBtn').hidden = !hasUserPhoto;
+  const uploadRow = el('uploadRow');
+  if (uploadRow) uploadRow.classList.toggle('mobile-empty', !hasUserPhoto);
 }
 
 function updateMetadataUI() {
@@ -2970,10 +3057,8 @@ function updateMetadataUI() {
   const mmText = `${spec.widthMm}×${spec.heightMm} mm`;
   const pxText = `${spec.widthPx}×${spec.heightPx}`;
   el('stageMeta').textContent = fmt(t('stageMetaFmt'), { mm: mmText, px: pxText, count: layout.count });
-  el('detailSize').textContent = `${mmText} (${pxText} px)`;
   el('detailHead').textContent = `${spec.headMinMm}–${spec.headMaxMm} mm`;
   el('detailMargin').textContent = `${spec.topMinMm}–${spec.topMaxMm} mm`;
-  el('detailSheetCount').textContent = fmt(t('pcsUnit'), { count: layout.count });
   el('exportSummary').textContent = fmt(t('sheetSummaryFmt'), {
     count: layout.count, cols: layout.cols, rows: layout.rows, w: layout.sheetW, h: layout.sheetH
   });
@@ -2984,19 +3069,17 @@ function updateMetadataUI() {
 }
 
 function populateSpecControls() {
-  const select = el('specSelect');
   const pills = el('specPills');
-  select.innerHTML = '';
   pills.innerHTML = '';
 
   for (const spec of PHOTO_SPECS) {
-    const opt = new Option(t(spec.labelKey), spec.id);
-    select.add(opt);
-
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'spec-pill' + (spec.id === state.specId ? ' active' : '');
+    const isActive = spec.id === state.specId;
+    btn.className = 'spec-pill' + (isActive ? ' active' : '');
     btn.dataset.specId = spec.id;
+    btn.setAttribute('aria-pressed', String(isActive));
+    btn.title = t(spec.labelKey);
     const title = document.createElement('strong');
     title.textContent = t(spec.shortKey);
     const sub = document.createElement('small');
@@ -3005,7 +3088,6 @@ function populateSpecControls() {
     btn.onclick = () => selectSpec(spec.id);
     pills.append(btn);
   }
-  select.value = state.specId;
 }
 
 function selectSpec(id) {
@@ -3024,9 +3106,10 @@ function selectSpec(id) {
     el('gapSelect').value = '2';
   }
   savePrefs(prefs);
-  el('specSelect').value = id;
   for (const btn of document.querySelectorAll('.spec-pill')) {
-    btn.classList.toggle('active', btn.dataset.specId === id);
+    const active = btn.dataset.specId === id;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   }
   resetTransformForSpec();
   scheduleRender();
@@ -3054,6 +3137,8 @@ function updateBgUi() {
     sw.setAttribute('aria-pressed', String(active));
   }
   el('sampleBgBtn').setAttribute('aria-pressed', String(state.sampling));
+  const resetSeedBtn = el('resetSeedBtn');
+  if (resetSeedBtn) resetSeedBtn.hidden = !state.seedRgb || isOrig;
 }
 
 function translate() {
@@ -3072,6 +3157,8 @@ function translate() {
   el('zoomSlider').setAttribute('aria-label', dict.zoomLabel);
   el('rotateLeft').setAttribute('aria-label', dict.rotateLeftLabel);
   el('gapSelect').setAttribute('aria-label', dict.sheetGapLabel);
+  el('specPills').setAttribute('aria-label', dict.specLabel);
+  el('tiltReadout').title = dict.resetAngle || 'Reset angle';
   for (const node of document.querySelectorAll('[data-text]')) {
     node.textContent = dict[node.dataset.text] ?? messages.en[node.dataset.text] ?? '';
   }
@@ -3195,7 +3282,6 @@ async function exportSingle() {
 
 // Bind UI events
 el('help').onclick = () => dialog.showModal();
-el('specSelect').onchange = e => selectSpec(e.target.value);
 el('viewCrop').onclick = () => { state.view = 'crop'; updateViewVisibility(); };
 el('viewSheet').onclick = () => { state.view = 'sheet'; state.sampling = false; updateBgUi(); scheduleRender(); };
 el('showGuides').checked = state.showGuides;
@@ -3252,6 +3338,20 @@ el('tiltSlider').oninput = e => {
   el('tiltReadout').textContent = state.tiltDeg + '°';
   scheduleRender();
 };
+el('tiltReadout').onclick = () => {
+  if (state.tiltDeg === 0) return;
+  const prevTilt = state.tiltDeg;
+  state.tiltDeg = 0;
+  el('tiltSlider').value = '0';
+  el('tiltReadout').textContent = '0°';
+  scheduleRender();
+  showToast(t('angleReset'), () => {
+    state.tiltDeg = prevTilt;
+    el('tiltSlider').value = String(prevTilt);
+    el('tiltReadout').textContent = prevTilt + '°';
+    scheduleRender();
+  });
+};
 el('rotateLeft').onclick = () => {
   state.quarterTurns = (state.quarterTurns + 3) % 4;
   rebuildRotatedCanvas();
@@ -3263,21 +3363,35 @@ el('flipX').onclick = () => {
   scheduleRender();
 };
 el('centerPhoto').onclick = () => {
-  state.panX = 0;
-  state.panY = 0;
-  state.tiltDeg = 0;
-  state.zoom = 1;
-  el('zoomSlider').value = '1';
-  el('zoomReadout').textContent = '100%';
-  el('tiltSlider').value = '0';
-  el('tiltReadout').textContent = '0°';
+  const targetX = 0;
+  const targetY = hasUserPhoto ? 0 : getDefaultSampleTransform(getSpec()).panY;
+  if (Math.abs(state.panX - targetX) < 0.5 && Math.abs(state.panY - targetY) < 0.5) return;
+  const prevPanX = state.panX;
+  const prevPanY = state.panY;
+  state.panX = targetX;
+  state.panY = targetY;
   scheduleRender();
+  showToast(t('recentered'), () => {
+    state.panX = prevPanX;
+    state.panY = prevPanY;
+    scheduleRender();
+  });
 };
 
-// Background swatches & sliders
+// Background swatches & sliders (debounced flood-fill for smooth mobile dragging)
+let bgDebounceTimer = null;
+function scheduleBgRender() {
+  clearTimeout(bgDebounceTimer);
+  bgDebounceTimer = setTimeout(() => {
+    bgDirty = true;
+    scheduleRender();
+  }, 50);
+}
+
 for (const sw of document.querySelectorAll('.swatch')) {
   sw.onclick = () => {
     state.bgColor = sw.dataset.bg;
+    if (state.bgColor === 'original') state.seedRgb = null;
     bgDirty = true;
     state.sampling = false;
     updateBgUi();
@@ -3291,17 +3405,23 @@ el('sampleBgBtn').onclick = () => {
   updateBgUi();
   updateViewVisibility();
 };
+el('resetSeedBtn').onclick = () => {
+  if (!state.seedRgb) return;
+  state.seedRgb = null;
+  bgDirty = true;
+  updateBgUi();
+  scheduleRender();
+  showToast(t('seedReset'));
+};
 el('toleranceSlider').oninput = e => {
   state.tolerance = Number(e.target.value);
   el('toleranceReadout').textContent = String(state.tolerance);
-  bgDirty = true;
-  scheduleRender();
+  scheduleBgRender();
 };
 el('featherSlider').oninput = e => {
   state.feather = Number(e.target.value);
   el('featherReadout').textContent = String(state.feather);
-  bgDirty = true;
-  scheduleRender();
+  scheduleBgRender();
 };
 
 // Light & tone sliders
@@ -3317,15 +3437,22 @@ bindTone('contrastSlider', 'contrastReadout', 'contrast');
 bindTone('warmthSlider', 'warmthReadout', 'warmth');
 
 el('resetToneBtn').onclick = () => {
-  state.brightness = 0;
-  state.contrast = 0;
-  state.warmth = 0;
-  for (const [s, r] of [['brightnessSlider', 'brightnessReadout'], ['contrastSlider', 'contrastReadout'], ['warmthSlider', 'warmthReadout']]) {
-    el(s).value = '0';
-    el(r).textContent = '0';
-  }
-  scheduleRender();
-  showToast(t('toneReset'));
+  if (state.brightness === 0 && state.contrast === 0 && state.warmth === 0) return;
+  const prev = { brightness: state.brightness, contrast: state.contrast, warmth: state.warmth };
+  const applyValues = vals => {
+    state.brightness = vals.brightness;
+    state.contrast = vals.contrast;
+    state.warmth = vals.warmth;
+    el('brightnessSlider').value = String(vals.brightness);
+    el('brightnessReadout').textContent = (vals.brightness > 0 ? '+' : '') + vals.brightness;
+    el('contrastSlider').value = String(vals.contrast);
+    el('contrastReadout').textContent = (vals.contrast > 0 ? '+' : '') + vals.contrast;
+    el('warmthSlider').value = String(vals.warmth);
+    el('warmthReadout').textContent = (vals.warmth > 0 ? '+' : '') + vals.warmth;
+    scheduleRender();
+  };
+  applyValues({ brightness: 0, contrast: 0, warmth: 0 });
+  showToast(t('toneReset'), () => applyValues(prev));
 };
 
 // Mobile section tabs
